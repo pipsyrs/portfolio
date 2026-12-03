@@ -71,11 +71,34 @@
                         </x-ui.field>
                     </div>
                 </x-ui.card>
+            @elseif ($tab === 'email')
+                <x-ui.card title="Email" description="SMTP server used by the contact form on your landing page. The form appears once host, sender and recipient are set.">
+                    <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+                        <x-ui.input type="email" label="Recipient email" wire:model="contact_email" icon="mail" class="md:col-span-2" hint="Messages from the contact form are delivered here." />
+                        <x-ui.input label="SMTP host" wire:model="mail_host" icon="server" placeholder="smtp.example.com" />
+                        <div class="grid grid-cols-2 gap-4">
+                            <x-ui.input type="number" label="Port" wire:model="mail_port" min="1" max="65535" />
+                            <x-ui.select label="Encryption" wire:model="mail_encryption" :options="$encryptions" />
+                        </div>
+                        <x-ui.input label="Username" wire:model="mail_username" autocomplete="off" optional />
+                        <x-ui.input type="password" label="Password" wire:model="mail_password" autocomplete="new-password" optional
+                            placeholder="{{ $hasMailPassword ? '•••••••• (saved)' : '' }}"
+                            hint="{{ $hasMailPassword ? 'Stored encrypted. Leave empty to keep it.' : 'Stored encrypted.' }}" />
+                        <x-ui.input type="email" label="Sender email" wire:model="mail_from_address" placeholder="no-reply@example.com" hint="Usually must belong to the SMTP account." />
+                        <x-ui.input label="Sender name" wire:model="mail_from_name" placeholder="{{ $site_name }}" optional />
+                    </div>
+                    <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
+                        <x-ui.badge dot :tone="$mailReady ? 'success' : 'neutral'">{{ $mailReady ? 'Contact form active' : 'Contact form inactive' }}</x-ui.badge>
+                        <x-ui.button type="button" variant="secondary" wire:click="sendTestEmail" loading="sendTestEmail">Save & send test email</x-ui.button>
+                        @if ($hasMailPassword)
+                            <x-ui.button type="button" variant="ghost" wire:click="removeMailPassword" wire:confirm="Remove the saved SMTP password?">Remove password</x-ui.button>
+                        @endif
+                    </div>
+                </x-ui.card>
             @else
-                <x-ui.card title="Integrations" description="Connect analytics and the contact form.">
+                <x-ui.card title="Integrations" description="Connect analytics.">
                     <div class="space-y-5">
                         <x-ui.input label="Google Analytics ID" wire:model="ga_id" icon="chart" placeholder="G-XXXXXXXXXX" optional />
-                        <x-ui.input type="email" label="Contact form email" wire:model="contact_email" icon="mail" hint="Messages from the contact form are delivered here." optional />
                     </div>
                 </x-ui.card>
             @endif

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\Locales;
 use App\Support\PortfolioContent;
+use App\Support\SiteMailer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,6 +22,7 @@ class LandingController extends Controller
         return view('landing.home', [
             'content' => PortfolioContent::portfolio($locale),
             'alternates' => $this->alternates(''),
+            'contactForm' => SiteMailer::configured(),
         ]);
     }
 

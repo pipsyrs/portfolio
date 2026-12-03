@@ -77,8 +77,9 @@
 
             {{-- Profile card styled as a terminal. --}}
             <div class="reveal relative" style="--delay: 200ms">
-                <div class="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-70 blur-2xl" aria-hidden="true"></div>
-                <div class="card overflow-hidden shadow-[var(--hero-shadow)]">
+                <div class="hero-glow absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-70 blur-2xl" aria-hidden="true"></div>
+                <div class="float">
+                <div class="card overflow-hidden shadow-[var(--hero-shadow)]" data-tilt>
                     <div class="flex items-center gap-2 border-b border-line px-4 py-3" aria-hidden="true">
                         <span class="size-3 rounded-full bg-[#ff5f57]/80"></span><span class="size-3 rounded-full bg-[#febc2e]/80"></span><span class="size-3 rounded-full bg-[#28c840]/80"></span>
                         <span class="ml-3 font-mono text-xs text-fg-3">~/{{ Str::slug(Str::before($name, ' ')) ?: 'me' }} — whoami</span>
@@ -105,8 +106,10 @@
                                 <p class="pl-4"><span class="k">"{{ $key }}"</span>: @if (is_array($value))[@foreach ($value as $item)<span class="s">"{{ $item }}"</span>{{ $loop->last ? '' : ', ' }}@endforeach]@else<span class="s">"{{ $value }}"</span>@endif{{ $loop->last ? '' : ',' }}</p>
                             @endforeach
                             <p>}</p>
+                            <p><span class="c">$</span> <span class="caret"></span></p>
                         </div>
                     </div>
+                </div>
                 </div>
             </div>
         </div>
@@ -117,7 +120,7 @@
                     @foreach ($stats as $key => $value)
                         <div class="bg-canvas/90 px-6 py-6">
                             <dt class="text-sm text-fg-2">{{ __('landing.hero.'.$key) }}</dt>
-                            <dd class="mt-1 text-3xl font-semibold tracking-tight tabular-nums md:text-4xl">{{ $value }}</dd>
+                            <dd class="mt-1 text-3xl font-semibold tracking-tight tabular-nums md:text-4xl" data-count>{{ $value }}</dd>
                         </div>
                     @endforeach
                 </dl>
@@ -152,7 +155,7 @@
                     <div class="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                         @foreach ($content['services'] as $service)
                             <article class="reveal card card-hover p-7" style="--delay: {{ ($loop->index % 3) * 80 }}ms">
-                                <span class="grid size-12 place-items-center rounded-xl border border-line-strong bg-tint/[.04] text-accent"><x-icon :name="$service['icon']" :size="22" /></span>
+                                <span class="card-icon grid size-12 place-items-center rounded-xl border border-line-strong bg-tint/[.04] text-accent"><x-icon :name="$service['icon']" :size="22" /></span>
                                 <h3 class="mt-6 text-lg font-semibold tracking-tight">{{ $service['title'] }}</h3>
                                 <p class="mt-2 leading-relaxed text-fg-2">{{ $service['shortDescription'] }}</p>
                                 @php
@@ -277,7 +280,7 @@
                     @foreach ($content['careers'] as $career)
                         <li class="reveal relative pl-10">
                             <span class="absolute left-0 top-1.5 grid size-[15px] place-items-center rounded-full border border-line-strong bg-canvas" aria-hidden="true">
-                                <span class="size-[7px] rounded-full {{ $career['isCurrent'] ? 'bg-ok' : 'bg-fg-3' }}"></span>
+                                <span class="size-[7px] rounded-full {{ $career['isCurrent'] ? 'pulse-dot bg-ok' : 'bg-fg-3' }}"></span>
                             </span>
                             <p class="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-fg-3">
                                 <time datetime="{{ $career['startDate'] }}">{{ $career['period'] }}</time>
@@ -322,7 +325,7 @@
                     @foreach ($content['certifications'] as $cert)
                         <article class="reveal card card-hover flex flex-col p-6" style="--delay: {{ ($loop->index % 3) * 80 }}ms">
                             <div class="flex items-start justify-between gap-3">
-                                <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-line-strong bg-tint/[.04] text-accent"><x-icon name="award" :size="20" /></span>
+                                <span class="card-icon grid size-11 shrink-0 place-items-center rounded-xl border border-line-strong bg-tint/[.04] text-accent"><x-icon name="award" :size="20" /></span>
                                 @if ($cert['isExpired'])
                                     <span class="chip">{{ __('landing.certifications.expired') }}</span>
                                 @endif
@@ -385,25 +388,34 @@
     {{-- ───────── Contact ───────── --}}
     <section id="contact" class="section" aria-labelledby="contact-title">
         <div class="container-x">
-            <div class="reveal card relative overflow-hidden px-6 py-14 text-center md:px-16 md:py-20">
+            <div class="reveal card relative overflow-hidden px-6 py-14 md:px-16 md:py-20 {{ $contactForm ? '' : 'text-center' }}">
                 <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(40rem_20rem_at_50%_0%,var(--glow),transparent_70%)]" aria-hidden="true"></div>
-                <div class="relative">
-                    <p class="eyebrow justify-center">{{ __('landing.contact.eyebrow') }}</p>
-                    <h2 id="contact-title" class="mx-auto mt-5 max-w-2xl text-[clamp(2rem,1.4rem+2.6vw,3.25rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-balance">{{ __('landing.contact.title') }}</h2>
-                    <p class="mx-auto mt-5 max-w-lg text-lg text-fg-2">{{ __('landing.contact.text') }}</p>
-                    @if ($email)
-                        <div class="mt-9 flex flex-wrap items-center justify-center gap-3">
-                            <a href="mailto:{{ $email }}" class="btn btn-primary"><x-icon name="mail" :size="18" />{{ __('landing.contact.email') }}</a>
-                            <button type="button" class="btn btn-ghost" data-copy="{{ $email }}" data-copied="{{ __('landing.contact.copied') }}">
-                                <x-icon name="copy" :size="18" /><span data-copy-label>{{ __('landing.contact.copy') }}</span>
-                            </button>
-                        </div>
-                        <p class="mt-4 font-mono text-sm text-fg-3">{{ $email }}</p>
+                <div class="relative {{ $contactForm ? 'grid gap-12 lg:grid-cols-[.9fr_1.1fr] lg:gap-16' : '' }}">
+                    <div>
+                        <p class="eyebrow {{ $contactForm ? '' : 'justify-center' }}">{{ __('landing.contact.eyebrow') }}</p>
+                        <h2 id="contact-title" class="mt-5 max-w-2xl text-[clamp(2rem,1.4rem+2.6vw,3.25rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-balance {{ $contactForm ? '' : 'mx-auto' }}">{{ __('landing.contact.title') }}</h2>
+                        <p class="mt-5 max-w-lg text-lg text-fg-2 {{ $contactForm ? '' : 'mx-auto' }}">{{ __('landing.contact.text') }}</p>
+                        @if ($email)
+                            @if ($contactForm)
+                                <p class="mt-9 text-sm text-fg-3">{{ __('landing.contact.form.or') }}</p>
+                            @endif
+                            <div class="{{ $contactForm ? 'mt-3' : 'mt-9 justify-center' }} flex flex-wrap items-center gap-3">
+                                <a href="mailto:{{ $email }}" class="btn {{ $contactForm ? 'btn-ghost' : 'btn-primary' }}"><x-icon name="mail" :size="18" />{{ __('landing.contact.email') }}</a>
+                                <button type="button" class="btn btn-ghost" data-copy="{{ $email }}" data-copied="{{ __('landing.contact.copied') }}">
+                                    <x-icon name="copy" :size="18" /><span data-copy-label>{{ __('landing.contact.copy') }}</span>
+                                </button>
+                            </div>
+                            <p class="mt-4 font-mono text-sm text-fg-3">{{ $email }}</p>
+                        @endif
+                        @if (! empty($profile['phone']))
+                            <p class="mt-2 font-mono text-sm text-fg-3"><a href="tel:{{ preg_replace('/[^0-9+]/', '', $profile['phone']) }}" class="hover:text-fg">{{ $profile['phone'] }}</a></p>
+                        @endif
+                        <div class="mt-8 flex {{ $contactForm ? '' : 'justify-center' }}">@include('landing.partials.socials')</div>
+                    </div>
+
+                    @if ($contactForm)
+                        @include('landing.partials.contact-form')
                     @endif
-                    @if (! empty($profile['phone']))
-                        <p class="mt-2 font-mono text-sm text-fg-3"><a href="tel:{{ preg_replace('/[^0-9+]/', '', $profile['phone']) }}" class="hover:text-fg">{{ $profile['phone'] }}</a></p>
-                    @endif
-                    <div class="mt-8 flex justify-center">@include('landing.partials.socials')</div>
                 </div>
             </div>
         </div>

@@ -18,8 +18,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#06080d">
-    {{-- Theme before first paint: dark unless the visitor chose light. Also flags JS for progressive enhancements. --}}
-    <script>(function(d){var t;try{t=localStorage.getItem('landing-theme')}catch(e){}d.classList.add('js');if(t==='light'){d.classList.remove('dark');d.querySelector('meta[name=theme-color]').content='#f6f7fb'}})(document.documentElement)</script>
+    @include('landing.partials.theme-init')
     <link rel="icon" href="{{ $site['faviconUrl'] ?? '/favicon.ico' }}">
 
     {{-- Per-page tags (data-head) are replaced when the language switches without a reload. --}}
@@ -55,7 +54,7 @@
     @endif
 </head>
 <body class="min-h-screen font-sans antialiased">
-    <div class="backdrop" aria-hidden="true"></div>
+    <div class="backdrop" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-contrast focus:px-4 focus:py-2 focus:text-on-contrast">{{ __('landing.skip') }}</a>
 
     @include('landing.partials.header', ['home' => $home, 'name' => $name])

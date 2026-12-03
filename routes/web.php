@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LandingController;
 use App\Livewire;
 use App\Support\Locales;
@@ -18,8 +19,10 @@ Route::controller(LandingController::class)->name('landing.')->group(function ()
     Route::get('/{locale}/projects/{slug}', 'project')->whereIn('locale', $locales)->where('slug', $slug)->name('project.localized');
 });
 
+Route::post('/contact', ContactController::class)->middleware('throttle:contact')->name('contact.send');
+
 // Admin dashboard.
-Route::prefix('admin')->group(function () {
+Route::prefix('heyho')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::livewire('/login', Livewire\Auth\Login::class)->name('login');
     });

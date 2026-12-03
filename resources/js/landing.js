@@ -117,6 +117,59 @@ window.addEventListener('popstate', () => {
     if (location.pathname !== currentPath) switchPage(location.href, { push: false })
 })
 
+/* ───────── Motion ───────── */
+
+/** Count a stat like "40+" or "99.9%" up from zero; the final text is already in the HTML. */
+function countUp(el) {
+    const match = el.textContent.trim().match(/^(\D*)(\d+(?:[.,]\d+)?)(.*)$/)
+    // Skip grouped thousands ("1,200" / "1.200"): ambiguous with decimals across locales.
+    if (!match || /[.,]\d{3}$/.test(match[2]) || reducedMotion()) return
+    const [, prefix, number, suffix] = match
+    const separator = number.includes(',') ? ',' : '.'
+    const decimals = number.split(separator)[1]?.length ?? 0
+    const target = parseFloat(number.replace(',', '.'))
+    const duration = 1400
+    const start = performance.now()
+    const step = (now) => {
+        const t = Math.min((now - start) / duration, 1)
+        const value = (target * (1 - (1 - t) ** 3)).toFixed(decimals).replace('.', separator)
+        el.textContent = prefix + value + suffix
+        if (t < 1) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+}
+
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)')
+let pointerFrame = 0
+
+// Hover cards get a spotlight at the pointer; [data-tilt] leans towards it.
+document.addEventListener('pointermove', (event) => {
+    if (!finePointer.matches || pointerFrame) return
+    pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = 0
+        const card = event.target.closest?.('.card-hover, [data-tilt]')
+        if (!card) return
+        const rect = card.getBoundingClientRect()
+        const x = (event.clientX - rect.left) / rect.width
+        const y = (event.clientY - rect.top) / rect.height
+        card.style.setProperty('--mx', `${x * 100}%`)
+        card.style.setProperty('--my', `${y * 100}%`)
+        if (card.matches('[data-tilt]') && !reducedMotion()) {
+            card.classList.add('is-tilting')
+            card.style.setProperty('--rx', `${(0.5 - y) * 8}deg`)
+            card.style.setProperty('--ry', `${(x - 0.5) * 10}deg`)
+        }
+    })
+}, { passive: true })
+
+document.addEventListener('pointerout', (event) => {
+    const card = event.target.closest?.('[data-tilt]')
+    if (!card || card.contains(event.relatedTarget)) return
+    card.classList.remove('is-tilting')
+    card.style.removeProperty('--rx')
+    card.style.removeProperty('--ry')
+}, { passive: true })
+
 /* ───────── Per-page setup (runs again after a language swap) ───────── */
 
 let observers = []
@@ -141,6 +194,7 @@ function initPage() {
         for (const entry of entries) {
             if (entry.isIntersecting) {
                 entry.target.classList.add('is-visible')
+                $$('[data-count]', entry.target).forEach(countUp)
                 reveal.unobserve(entry.target)
             }
         }
@@ -195,6 +249,13 @@ document.addEventListener('click', async (event) => {
         return
     }
 
+    // Error pages: previous page when there is one, else home.
+    if (target.matches('[data-back]')) {
+        if (history.length > 1) history.back()
+        else location.assign(target.dataset.back)
+        return
+    }
+
     if (target.matches('[data-menu-button]')) {
         setMenu(target.getAttribute('aria-expanded') !== 'true')
         return
@@ -232,6 +293,64 @@ document.addEventListener('click', async (event) => {
         return
     }
     if (target.matches('[data-lightbox]') && event.target === target) target.close()
+})
+
+/* ───────── Contact form: sent in place; a plain POST still works without JS ───────── */
+
+function showFormErrors(form, errors = {}) {
+    $$('[data-field]', form).forEach((wrap) => {
+        const message = errors[wrap.dataset.field] ?? ''
+        $('[data-error]', wrap).textContent = message
+        const input = $('input, textarea', wrap)
+        if (message) input.setAttribute('aria-invalid', 'true')
+        else input.removeAttribute('aria-invalid')
+    })
+}
+
+document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('[data-contact-form]')
+    if (!form) return
+    event.preventDefault()
+    if (form.getAttribute('aria-busy') === 'true') return
+
+    const status = $('[data-form-status]', form)
+    const label = $('[data-submit-label]', form)
+    const idle = label.textContent
+    const setStatus = (text, state) => {
+        status.textContent = text
+        if (state) status.dataset.state = state
+        else delete status.dataset.state
+    }
+
+    form.setAttribute('aria-busy', 'true')
+    label.textContent = form.dataset.sending
+    setStatus('', null)
+    showFormErrors(form)
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        })
+        const data = await response.json().catch(() => ({}))
+        if (response.ok) {
+            form.reset()
+            setStatus(data.message, 'ok')
+        } else if (response.status === 422) {
+            showFormErrors(form, data.errors)
+            setStatus(form.dataset.invalid, 'error')
+            $('[aria-invalid="true"]', form)?.focus()
+        } else {
+            setStatus(response.status === 429 ? form.dataset.throttled : (data.errors?.form ?? form.dataset.failed), 'error')
+        }
+    } catch {
+        setStatus(form.dataset.failed, 'error')
+    } finally {
+        form.removeAttribute('aria-busy')
+        label.textContent = idle
+    }
 })
 
 // Prefetch the other language on intent, so the switch feels instant.

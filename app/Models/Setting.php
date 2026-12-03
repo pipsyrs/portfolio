@@ -32,6 +32,14 @@ class Setting extends Model
         'accent_color' => '#4F46E5',
         'ga_id' => '',
         'contact_email' => '',
+        // Outgoing SMTP for the contact form (App\Support\SiteMailer). The password is stored encrypted.
+        'mail_host' => '',
+        'mail_port' => '587',
+        'mail_encryption' => 'tls',
+        'mail_username' => '',
+        'mail_password' => null,
+        'mail_from_address' => '',
+        'mail_from_name' => '',
         // JSON {locale: {key: value}} for the TRANSLATABLE keys.
         'translations' => null,
     ];
