@@ -1,0 +1,54 @@
+# Build context for the Dockerfile. Anything listed here never reaches the image.
+
+# Version control & editor/tooling
+.git
+.gitignore
+.gitattributes
+.github
+.idea
+.vscode
+.fleet
+.zed
+.cursor
+.claude
+.DS_Store
+*.swp
+
+# Secrets: runtime config comes from env_file in compose.yml
+.env
+.env.*
+auth.json
+*.pem
+*.key
+
+# Dependencies are installed inside the build stages
+vendor
+node_modules
+
+# Built/generated on the host (rebuilt in the image)
+public/build
+public/hot
+public/storage
+bootstrap/cache/*.php
+
+# Runtime data: mounted as a volume, never baked into the image
+storage
+database/*.sqlite*
+
+# Tests, logs & caches
+tests
+phpunit.xml
+.phpunit.cache
+.phpunit.result.cache
+coverage
+*.log
+
+# Docker/docs files not needed inside the image
+Dockerfile
+compose*.yml
+docker-compose*.yml
+.dockerignore
+README.md
+
+# server
+proxy_cache_dir

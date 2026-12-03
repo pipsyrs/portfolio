@@ -1,0 +1,39 @@
+# Dependencies
+/vendor
+/node_modules
+
+# Environment & secrets (keep the template)
+.env
+.env.*
+!.env.example
+/auth.json
+*.pem
+*.key
+
+# Build output & runtime links
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+
+# Tests & caches
+/.phpunit.cache
+.phpunit.result.cache
+/coverage
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors & OS
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+/.phpactor.json
+Homestead.json
+Homestead.yaml
+.DS_Store
+Thumbs.db
