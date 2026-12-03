@@ -1,0 +1,256 @@
+// Progressive enhancements for the public landing page. Every feature works without JS:
+// links still navigate, sections are visible, and the theme defaults to dark.
+const root = document.documentElement
+const $ = (selector, scope = document) => scope.querySelector(selector)
+const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)]
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const THEME_KEY = 'landing-theme'
+const THEME_COLORS = { dark: '#06080d', light: '#f6f7fb' }
+
+/** Run a DOM update inside a View Transition (class names pick the CSS animation), or plainly. */
+function withTransition(name, update) {
+    if (!document.startViewTransition || reducedMotion()) {
+        update()
+        return null
+    }
+    root.classList.add(name)
+    const transition = document.startViewTransition(update)
+    transition.finished.finally(() => root.classList.remove(name))
+    return transition
+}
+
+/* ───────── Theme ───────── */
+
+function syncThemeToggles() {
+    const dark = root.classList.contains('dark')
+    $$('[data-theme-toggle]').forEach((button) => button.setAttribute('aria-pressed', String(dark)))
+    const meta = $('meta[name="theme-color"]')
+    if (meta) meta.content = dark ? THEME_COLORS.dark : THEME_COLORS.light
+}
+
+function setTheme(dark, origin) {
+    const apply = () => {
+        root.classList.toggle('dark', dark)
+        syncThemeToggles()
+    }
+    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light') } catch {}
+
+    const transition = withTransition('vt-theme', apply)
+    if (transition) {
+        // The new theme grows as a circle from the toggle.
+        const x = origin?.x ?? innerWidth / 2
+        const y = origin?.y ?? 0
+        const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+        transition.ready.then(() => root.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+            { duration: 600, easing: 'cubic-bezier(.2, .7, .2, 1)', pseudoElement: '::view-transition-new(root)' },
+        )).catch(() => {})
+    } else if (!reducedMotion()) {
+        // No View Transitions: let colours ease for a moment instead of snapping.
+        root.classList.add('theme-fade')
+        setTimeout(() => root.classList.remove('theme-fade'), 400)
+    }
+}
+
+/* ───────── Language switch without reload ───────── */
+
+const pages = new Map()
+let currentPath = location.pathname
+
+/** Fetch a page once; reused for hover prefetch and the actual switch. */
+function loadPage(url) {
+    if (!pages.has(url)) {
+        const request = fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
+            .then((response) => {
+                if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) throw new Error(String(response.status))
+                return response.text().then((html) => ({ html, url: response.url }))
+            })
+        request.catch(() => pages.delete(url))
+        pages.set(url, request)
+    }
+    return pages.get(url)
+}
+
+async function switchPage(url, { push = true, focusLocale = null } = {}) {
+    let page
+    try {
+        page = await loadPage(url)
+    } catch {
+        location.href = url // fall back to a normal navigation
+        return
+    }
+
+    const next = new DOMParser().parseFromString(page.html, 'text/html')
+    if (!next.body || !$('[data-header]', next)) {
+        location.href = url
+        return
+    }
+    const scroll = window.scrollY
+
+    const swap = () => {
+        root.lang = next.documentElement.lang
+        document.title = next.title
+        $$('[data-head]', document.head).forEach((el) => el.remove())
+        document.head.append(...$$('[data-head]', next.head).map((el) => document.importNode(el, true)))
+
+        // Sections already seen should not animate in again.
+        $$('.reveal', next.body).forEach((el) => el.classList.add('is-visible'))
+        document.body.replaceChildren(...[...next.body.childNodes].map((node) => document.importNode(node, true)))
+        document.body.style.overflow = ''
+
+        if (push) history.pushState({ landing: true }, '', page.url + location.hash)
+        currentPath = location.pathname
+        initPage()
+        window.scrollTo(0, scroll)
+
+        if (focusLocale) $(`[data-locale-group="${focusLocale.group}"] [hreflang="${focusLocale.lang}"]`)?.focus({ preventScroll: true })
+    }
+
+    const transition = withTransition('vt-lang', swap)
+    if (!transition && !reducedMotion()) {
+        document.body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' })
+    }
+    window.gtag?.('event', 'page_view', { page_location: page.url, page_title: next.title, language: next.documentElement.lang })
+}
+
+window.addEventListener('popstate', () => {
+    if (location.pathname !== currentPath) switchPage(location.href, { push: false })
+})
+
+/* ───────── Per-page setup (runs again after a language swap) ───────── */
+
+let observers = []
+
+function updateHeader() {
+    $('[data-header]')?.toggleAttribute('data-scrolled', window.scrollY > 12)
+}
+
+function initPage() {
+    observers.forEach((observer) => observer.disconnect())
+    observers = []
+    updateHeader()
+    syncThemeToggles()
+
+    const revealed = $$('.reveal:not(.is-visible)')
+    if (!('IntersectionObserver' in window)) {
+        revealed.forEach((el) => el.classList.add('is-visible'))
+        return
+    }
+
+    const reveal = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible')
+                reveal.unobserve(entry.target)
+            }
+        }
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 })
+    revealed.forEach((el) => reveal.observe(el))
+
+    // Highlight the nav link of the section in view.
+    const links = new Map($$('[data-nav-link]').map((a) => [a.hash.slice(1), a]))
+    const spy = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue
+            links.forEach((a) => a.removeAttribute('aria-current'))
+            links.get(entry.target.id)?.setAttribute('aria-current', 'true')
+        }
+    }, { rootMargin: '-45% 0px -50% 0px' })
+    links.forEach((_, id) => { const section = document.getElementById(id); if (section) spy.observe(section) })
+
+    observers = [reveal, spy]
+}
+
+/* ───────── Mobile menu ───────── */
+
+function setMenu(open) {
+    const button = $('[data-menu-button]')
+    const menu = $('[data-menu]')
+    if (!button || !menu) return
+    button.setAttribute('aria-expanded', String(open))
+    button.setAttribute('aria-label', open ? button.dataset.labelClose : button.dataset.labelOpen)
+    menu.hidden = !open
+    document.body.style.overflow = open ? 'hidden' : ''
+}
+
+/* ───────── Event delegation (survives page swaps) ───────── */
+
+document.addEventListener('click', async (event) => {
+    const target = event.target.closest('a, button, [data-lightbox]')
+    if (!target) return
+
+    if (target.matches('[data-locale-link]')) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+        event.preventDefault()
+        if (target.getAttribute('aria-current') === 'true') return
+        setMenu(false)
+        const group = target.closest('[data-locale-group]')?.dataset.localeGroup
+        switchPage(target.href, { focusLocale: group ? { group, lang: target.hreflang } : null })
+        return
+    }
+
+    if (target.matches('[data-theme-toggle]')) {
+        const rect = target.getBoundingClientRect()
+        setTheme(!root.classList.contains('dark'), { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+        return
+    }
+
+    if (target.matches('[data-menu-button]')) {
+        setMenu(target.getAttribute('aria-expanded') !== 'true')
+        return
+    }
+    if (target.matches('a') && target.closest('[data-menu]')) setMenu(false)
+
+    if (target.matches('[data-filter]')) {
+        const value = target.dataset.filter
+        $$('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === target)))
+        $$('[data-category]').forEach((card) => { card.hidden = value !== 'all' && card.dataset.category !== value })
+        return
+    }
+
+    if (target.matches('[data-copy]')) {
+        const label = $('[data-copy-label]', target)
+        try {
+            await navigator.clipboard.writeText(target.dataset.copy)
+            const original = label.textContent
+            label.textContent = target.dataset.copied
+            setTimeout(() => { label.textContent = original }, 1800)
+        } catch {
+            window.location.href = 'mailto:' + target.dataset.copy
+        }
+        return
+    }
+
+    // Gallery lightbox (native <dialog>); links still open the image without JS.
+    const lightbox = $('[data-lightbox]')
+    if (target.matches('[data-lightbox-item]') && typeof lightbox?.showModal === 'function') {
+        event.preventDefault()
+        const image = $('img', lightbox)
+        image.src = target.href
+        image.alt = $('img', target)?.alt ?? ''
+        lightbox.showModal()
+        return
+    }
+    if (target.matches('[data-lightbox]') && event.target === target) target.close()
+})
+
+// Prefetch the other language on intent, so the switch feels instant.
+for (const type of ['pointerenter', 'focusin', 'touchstart']) {
+    document.addEventListener(type, (event) => {
+        const link = event.target.closest?.('[data-locale-link]:not([aria-current])')
+        if (link) loadPage(link.href).catch(() => {})
+    }, { capture: true, passive: true })
+}
+
+document.addEventListener('keydown', (event) => {
+    const menu = $('[data-menu]')
+    if (event.key === 'Escape' && menu && !menu.hidden) {
+        setMenu(false)
+        $('[data-menu-button]')?.focus()
+    }
+})
+
+window.addEventListener('scroll', updateHeader, { passive: true })
+matchMedia('(min-width: 1024px)').addEventListener('change', (e) => e.matches && setMenu(false))
+history.replaceState({ landing: true }, '')
+initPage()

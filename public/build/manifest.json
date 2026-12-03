@@ -1,0 +1,36 @@
+{
+  "resources/css/app.css": {
+    "file": "assets/app-B2IzSa2S.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/css/landing.css": {
+    "file": "assets/landing-DnkPDqbm.css",
+    "src": "resources/css/landing.css",
+    "isEntry": true,
+    "name": "landing",
+    "names": [
+      "landing.css"
+    ]
+  },
+  "resources/fonts/Inter-opsz-wght.woff2": {
+    "file": "assets/Inter-opsz-wght-IdGCDC7x.woff2",
+    "src": "resources/fonts/Inter-opsz-wght.woff2"
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-7OiI3wM2.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true
+  },
+  "resources/js/landing.js": {
+    "file": "assets/landing-D7Jd099K.js",
+    "name": "landing",
+    "src": "resources/js/landing.js",
+    "isEntry": true
+  }
+}

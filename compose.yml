@@ -1,0 +1,29 @@
+# Runs the website only. Database and every other setting come from .env, exactly as
+# without Docker (host networking: DB_HOST=127.0.0.1 reaches the MySQL on this host).
+# Start with ./docker/up.sh (prints where the site is reachable) or: docker compose up -d --build
+name: "${APP_CONTAINER:-portfolio}"
+
+services:
+  app:
+    build: .
+    image: "${APP_CONTAINER:-portfolio}:latest"
+    container_name: "${APP_CONTAINER:-portfolio}"
+    env_file: .env
+    environment:
+      # Port the site listens on (host networking, so it is also the host port).
+      APP_PORT: "${APP_PORT:-8000}"
+    network_mode: host
+    volumes:
+      # Same uploads/logs as running without Docker.
+      - ./storage:/app/storage
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/bootstrap/cache:uid=1000,gid=1000
+      - /data/caddy:uid=1000,gid=1000
+      - /config/caddy:uid=1000,gid=1000
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

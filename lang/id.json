@@ -1,0 +1,23 @@
+{
+    "Present": "Sekarang",
+    "Full-time": "Penuh waktu",
+    "Part-time": "Paruh waktu",
+    "Contract": "Kontrak",
+    "Freelance": "Lepas",
+    "Internship": "Magang",
+    "Web App": "Aplikasi Web",
+    "Mobile App": "Aplikasi Mobile",
+    "API & Backend": "API & Backend",
+    "Landing Page": "Landing Page",
+    "UI/UX": "UI/UX",
+    "Cloud": "Cloud",
+    "Server": "Server",
+    "CI/CD": "CI/CD",
+    "Database": "Database",
+    "Container": "Container",
+    "Monitoring": "Monitoring",
+    "Other": "Lainnya",
+    "Language": "Bahasa",
+    "Framework": "Framework",
+    "Library": "Library"
+}
