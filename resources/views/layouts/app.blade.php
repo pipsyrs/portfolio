@@ -23,5 +23,6 @@
 
     @include('partials.toasts')
     @include('partials.logout-dialog')
+    @include('partials.file-viewer')
 </body>
 </html>

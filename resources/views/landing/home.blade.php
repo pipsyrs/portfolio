@@ -21,6 +21,14 @@
         'stack' => array_slice(array_column($content['techStacks'], 'name'), 0, 4) ?: null,
         'status' => ! empty($profile['availability']) ? 'open_to_work' : 'building',
     ]);
+    $aboutText = trim((string) (($profile['about'] ?? null) ?: ($profile['bio'] ?? '')));
+    $currentRole = collect($content['careers'])->firstWhere('isCurrent', true);
+    $aboutFacts = array_values(array_filter([
+        ! empty($profile['location']) ? ['icon' => 'map-pin', 'label' => __('landing.about.location'), 'value' => $profile['location']] : null,
+        ($profile['yearsExperience'] ?? 0) > 0 ? ['icon' => 'trending-up', 'label' => __('landing.about.experience'), 'value' => __('landing.about.years', ['count' => $profile['yearsExperience']])] : null,
+        $currentRole ? ['icon' => 'briefcase', 'label' => __('landing.about.current'), 'value' => __('landing.about.role_at', ['role' => $currentRole['position'], 'company' => $currentRole['company']])] : null,
+        ! empty($profile['availability']) ? ['icon' => 'calendar', 'label' => __('landing.about.availability'), 'value' => $profile['availability']] : null,
+    ]));
     $date = fn (?string $value) => $value ? \Illuminate\Support\Carbon::parse($value)->locale($locale)->translatedFormat('M Y') : null;
 
     $schema = array_filter([
@@ -68,7 +76,7 @@
                     @endif
                     <a href="#contact" class="btn btn-ghost">{{ __('landing.hero.cta_contact') }}</a>
                     @if (! empty($profile['resumeUrl']))
-                        <a href="{{ $profile['resumeUrl'] }}" target="_blank" rel="noopener" class="btn btn-ghost"><x-icon name="download" :size="18" />{{ __('landing.hero.cta_resume') }}</a>
+                        <a href="{{ $profile['resumeUrl'] }}" target="_blank" rel="noopener" class="btn btn-ghost" data-view-file data-title="{{ __('landing.resume_title', ['name' => $name]) }}"><x-icon name="file-text" :size="18" />{{ __('landing.hero.cta_resume') }}</a>
                     @endif
                 </div>
 
@@ -139,6 +147,74 @@
                 @endforeach
             </div>
         </div>
+    @endif
+
+    {{-- ───────── About ───────── --}}
+    @if ($aboutText !== '')
+        <section id="about" class="section" aria-labelledby="about-title">
+            <div class="container-x grid items-center gap-14 lg:grid-cols-[.8fr_1.2fr] lg:gap-20">
+                {{-- Portrait card: floats gently; a slow conic ring turns behind it. --}}
+                <div class="reveal relative mx-auto w-full max-w-sm lg:mx-0">
+                    <div class="about-ring" aria-hidden="true"></div>
+                    <div class="float">
+                        <div class="card overflow-hidden p-2 shadow-[var(--hero-shadow)]" data-tilt>
+                            @if (! empty($profile['avatarUrl']))
+                                <img src="{{ $profile['avatarUrl'] }}" alt="{{ __('landing.portrait', ['name' => $name]) }}" width="640" height="800" loading="lazy" decoding="async"
+                                    class="aspect-[4/5] w-full rounded-[1rem] object-cover">
+                            @else
+                                <div class="grid aspect-[4/5] w-full place-items-center rounded-[1rem] bg-[radial-gradient(circle_at_30%_20%,var(--glow),transparent_65%)]" aria-hidden="true">
+                                    <span class="text-gradient text-8xl font-semibold tracking-[-0.05em]">{{ Str::upper(Str::substr($name, 0, 1)) }}</span>
+                                </div>
+                            @endif
+                            <div class="flex items-center justify-between gap-3 px-3 pb-2 pt-4">
+                                <div class="min-w-0">
+                                    <p class="truncate font-semibold tracking-tight">{{ $name }}</p>
+                                    @if (! empty($profile['headline']))
+                                        <p class="truncate text-sm text-fg-2">{{ $profile['headline'] }}</p>
+                                    @endif
+                                </div>
+                                @if (! empty($profile['availability']))
+                                    <span class="pulse-dot shrink-0" title="{{ $profile['availability'] }}" aria-hidden="true"></span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="reveal">
+                        <p class="eyebrow">{{ __('landing.about.eyebrow') }}</p>
+                        <h2 id="about-title" class="h-section mt-4">{{ __('landing.about.title') }}</h2>
+                    </div>
+                    <div class="reveal mt-6 space-y-4 text-lg leading-relaxed text-fg-2 text-pretty" style="--delay: 80ms">
+                        @foreach (preg_split('/\R\s*\R/', $aboutText) as $paragraph)
+                            <p class="whitespace-pre-line">{{ trim($paragraph) }}</p>
+                        @endforeach
+                    </div>
+
+                    @if ($aboutFacts)
+                        <dl class="reveal mt-10 grid gap-3 sm:grid-cols-2" style="--delay: 140ms" aria-label="{{ __('landing.about.facts') }}">
+                            @foreach ($aboutFacts as $fact)
+                                <div class="card card-hover flex items-start gap-3 p-4">
+                                    <span class="card-icon grid size-10 shrink-0 place-items-center rounded-xl border border-line-strong bg-tint/[.04] text-accent"><x-icon :name="$fact['icon']" :size="18" /></span>
+                                    <div class="min-w-0">
+                                        <dt class="font-mono text-xs uppercase tracking-[.12em] text-fg-3">{{ $fact['label'] }}</dt>
+                                        <dd class="mt-1 font-medium">{{ $fact['value'] }}</dd>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </dl>
+                    @endif
+
+                    <div class="reveal mt-10 flex flex-wrap items-center gap-3" style="--delay: 200ms">
+                        <a href="#contact" class="btn btn-primary">{{ __('landing.about.cta_contact') }}<x-icon name="arrow-right" :size="18" /></a>
+                        @if (! empty($profile['resumeUrl']))
+                            <a href="{{ $profile['resumeUrl'] }}" target="_blank" rel="noopener" class="btn btn-ghost" data-view-file data-title="{{ __('landing.resume_title', ['name' => $name]) }}"><x-icon name="file-text" :size="18" />{{ __('landing.hero.cta_resume') }}</a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </section>
     @endif
 
     {{-- ───────── Services ───────── --}}
@@ -273,7 +349,7 @@
                     <p class="eyebrow">{{ __('landing.experience.eyebrow') }}</p>
                     <h2 id="experience-title" class="h-section mt-4">{{ __('landing.experience.title') }}</h2>
                     @if (! empty($profile['resumeUrl']))
-                        <a href="{{ $profile['resumeUrl'] }}" target="_blank" rel="noopener" class="btn btn-ghost mt-8"><x-icon name="download" :size="18" />{{ __('landing.hero.cta_resume') }}</a>
+                        <a href="{{ $profile['resumeUrl'] }}" target="_blank" rel="noopener" class="btn btn-ghost mt-8" data-view-file data-title="{{ __('landing.resume_title', ['name' => $name]) }}"><x-icon name="file-text" :size="18" />{{ __('landing.hero.cta_resume') }}</a>
                     @endif
                 </div>
                 <ol class="timeline space-y-10">
@@ -342,11 +418,18 @@
                             @endif
                             <div class="mt-auto flex items-center justify-between gap-3 pt-5 text-sm">
                                 <span class="font-mono text-xs text-fg-3">{{ __('landing.certifications.issued', ['date' => $date($cert['issueDate'])]) }}</span>
-                                @if ($cert['credentialUrl'] || $cert['fileUrl'])
-                                    <a href="{{ $cert['credentialUrl'] ?: $cert['fileUrl'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-medium text-accent hover:underline">
-                                        {{ $cert['credentialUrl'] ? __('landing.certifications.verify') : __('landing.certifications.view') }}<x-icon name="arrow-up-right" :size="14" />
-                                    </a>
-                                @endif
+                                <span class="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                                    @if ($cert['fileUrl'])
+                                        <a href="{{ $cert['fileUrl'] }}" target="_blank" rel="noopener" data-view-file data-title="{{ $cert['name'] }}" class="inline-flex items-center gap-1 font-medium text-accent hover:underline">
+                                            {{ __('landing.certifications.view') }}<x-icon name="eye" :size="14" />
+                                        </a>
+                                    @endif
+                                    @if ($cert['credentialUrl'])
+                                        <a href="{{ $cert['credentialUrl'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-medium text-accent hover:underline">
+                                            {{ __('landing.certifications.verify') }}<x-icon name="arrow-up-right" :size="14" />
+                                        </a>
+                                    @endif
+                                </span>
                             </div>
                         </article>
                     @endforeach
@@ -388,34 +471,20 @@
     {{-- ───────── Contact ───────── --}}
     <section id="contact" class="section" aria-labelledby="contact-title">
         <div class="container-x">
-            <div class="reveal card relative overflow-hidden px-6 py-14 md:px-16 md:py-20 {{ $contactForm ? '' : 'text-center' }}">
+            <div class="reveal card relative overflow-hidden px-6 py-14 md:px-16 md:py-20">
                 <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(40rem_20rem_at_50%_0%,var(--glow),transparent_70%)]" aria-hidden="true"></div>
-                <div class="relative {{ $contactForm ? 'grid gap-12 lg:grid-cols-[.9fr_1.1fr] lg:gap-16' : '' }}">
+                <div class="relative grid gap-12 lg:grid-cols-[.9fr_1.1fr] lg:gap-16">
                     <div>
-                        <p class="eyebrow {{ $contactForm ? '' : 'justify-center' }}">{{ __('landing.contact.eyebrow') }}</p>
-                        <h2 id="contact-title" class="mt-5 max-w-2xl text-[clamp(2rem,1.4rem+2.6vw,3.25rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-balance {{ $contactForm ? '' : 'mx-auto' }}">{{ __('landing.contact.title') }}</h2>
-                        <p class="mt-5 max-w-lg text-lg text-fg-2 {{ $contactForm ? '' : 'mx-auto' }}">{{ __('landing.contact.text') }}</p>
-                        @if ($email)
-                            @if ($contactForm)
-                                <p class="mt-9 text-sm text-fg-3">{{ __('landing.contact.form.or') }}</p>
-                            @endif
-                            <div class="{{ $contactForm ? 'mt-3' : 'mt-9 justify-center' }} flex flex-wrap items-center gap-3">
-                                <a href="mailto:{{ $email }}" class="btn {{ $contactForm ? 'btn-ghost' : 'btn-primary' }}"><x-icon name="mail" :size="18" />{{ __('landing.contact.email') }}</a>
-                                <button type="button" class="btn btn-ghost" data-copy="{{ $email }}" data-copied="{{ __('landing.contact.copied') }}">
-                                    <x-icon name="copy" :size="18" /><span data-copy-label>{{ __('landing.contact.copy') }}</span>
-                                </button>
-                            </div>
-                            <p class="mt-4 font-mono text-sm text-fg-3">{{ $email }}</p>
-                        @endif
+                        <p class="eyebrow">{{ __('landing.contact.eyebrow') }}</p>
+                        <h2 id="contact-title" class="mt-5 max-w-2xl text-[clamp(2rem,1.4rem+2.6vw,3.25rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-balance">{{ __('landing.contact.title') }}</h2>
+                        <p class="mt-5 max-w-lg text-lg text-fg-2">{{ __('landing.contact.text') }}</p>
                         @if (! empty($profile['phone']))
-                            <p class="mt-2 font-mono text-sm text-fg-3"><a href="tel:{{ preg_replace('/[^0-9+]/', '', $profile['phone']) }}" class="hover:text-fg">{{ $profile['phone'] }}</a></p>
+                            <p class="mt-8 font-mono text-sm text-fg-3"><a href="tel:{{ preg_replace('/[^0-9+]/', '', $profile['phone']) }}" class="hover:text-fg">{{ $profile['phone'] }}</a></p>
                         @endif
-                        <div class="mt-8 flex {{ $contactForm ? '' : 'justify-center' }}">@include('landing.partials.socials')</div>
+                        <div class="mt-8">@include('landing.partials.socials')</div>
                     </div>
 
-                    @if ($contactForm)
-                        @include('landing.partials.contact-form')
-                    @endif
+                    @include('landing.partials.contact-form')
                 </div>
             </div>
         </div>

@@ -9,6 +9,7 @@ use App\Support\SiteMailer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 
@@ -20,8 +21,6 @@ class ContactController extends Controller
     {
         $locale = $request->input('locale');
         app()->setLocale(Locales::isSupported($locale) ? $locale : Locales::default());
-        abort_unless(SiteMailer::configured(), 404);
-
         // Bots fill every field; people never see this one. Pretend it worked.
         if (filled($request->input('website'))) {
             return $this->respond($request, true);
@@ -40,6 +39,12 @@ class ContactController extends Controller
             return $this->respond($request, false, $errors, 422);
         }
         $data = $validator->validated();
+
+        if (! SiteMailer::configured()) {
+            Log::warning('Contact form message dropped: SMTP is not configured in Settings → Email.');
+
+            return $this->respond($request, false, ['form' => __('landing.contact.form.failed')], 503);
+        }
 
         try {
             SiteMailer::send(new ContactMessage(

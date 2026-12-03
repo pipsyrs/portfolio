@@ -11,10 +11,10 @@ class Profile extends Model
 {
     use FlushesPortfolioCache, HasTranslations, LogsActivity;
 
-    public const TRANSLATABLE = ['headline', 'bio', 'availability'];
+    public const TRANSLATABLE = ['headline', 'bio', 'about', 'availability'];
 
     protected $fillable = [
-        'full_name', 'headline', 'bio', 'location', 'years_experience', 'availability',
+        'full_name', 'headline', 'bio', 'about', 'location', 'years_experience', 'availability',
         'stat_projects', 'stat_clients', 'stat_uptime', 'avatar_path',
         'email', 'phone', 'website', 'github_url', 'linkedin_url', 'instagram_url', 'x_url', 'resume_path',
     ];

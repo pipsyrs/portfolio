@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Certifications\Index as Certifications;
 use App\Livewire\Settings\Index as Settings;
 use App\Mail\ContactMessage;
+use App\Models\Certification;
+use App\Models\Profile;
 use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\LandingFieldsSeeder;
@@ -11,6 +14,7 @@ use Database\Seeders\PortfolioContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -37,14 +41,20 @@ class ContactFormTest extends TestCase
         ]);
     }
 
-    public function test_form_is_hidden_until_smtp_is_configured(): void
+    public function test_contact_section_is_the_form_only(): void
     {
-        $this->get('/')->assertOk()->assertDontSee('data-contact-form', false)->assertSee('mailto:', false);
-        $this->postJson('/contact', self::VALID)->assertNotFound();
-
-        $this->configureMail();
-        $this->get('/')->assertOk()->assertSee('data-contact-form', false)->assertSee('name="website"', false);
+        $this->get('/')->assertOk()
+            ->assertSee('data-contact-form', false)
+            ->assertSee('name="website"', false)
+            ->assertDontSee('data-copy', false)
+            ->assertDontSee('href="mailto:', false);
         $this->get('/id')->assertSee('Kirim pesan');
+    }
+
+    public function test_message_is_not_lost_silently_when_smtp_is_missing(): void
+    {
+        $this->postJson('/contact', self::VALID)->assertStatus(503)->assertJsonPath('errors.form', __('landing.contact.form.failed'));
+        Mail::assertNothingSent();
     }
 
     public function test_valid_message_is_mailed_to_the_owner_with_reply_to_visitor(): void
@@ -106,6 +116,20 @@ class ContactFormTest extends TestCase
             $this->postJson('/contact', self::VALID)->assertOk();
         }
         $this->postJson('/contact', self::VALID)->assertStatus(429);
+    }
+
+    public function test_files_open_in_the_viewer_modal(): void
+    {
+        Certification::query()->first()->update(['file_path' => 'certifications/cert.pdf']);
+        Profile::query()->first()->update(['resume_path' => 'profile/cv.pdf']);
+
+        $this->get('/')->assertOk()
+            ->assertSee('<dialog data-viewer', false)
+            ->assertSee('href="'.Storage::disk('public')->url('profile/cv.pdf').'" target="_blank" rel="noopener" class="btn btn-ghost" data-view-file', false)
+            ->assertSee('href="'.Storage::disk('public')->url('certifications/cert.pdf').'" target="_blank" rel="noopener" data-view-file', false);
+
+        $this->actingAs(User::factory()->create());
+        Livewire::test(Certifications::class)->assertSee("\$dispatch('view-file'", false);
     }
 
     public function test_settings_store_smtp_password_encrypted_and_never_expose_it(): void

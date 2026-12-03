@@ -15,7 +15,7 @@ class Edit extends Component
     use WithFileUploads;
 
     private const FIELDS = [
-        'full_name', 'headline', 'bio', 'location', 'years_experience', 'availability',
+        'full_name', 'headline', 'bio', 'about', 'location', 'years_experience', 'availability',
         'stat_projects', 'stat_clients', 'stat_uptime', 'email', 'phone',
         'website', 'github_url', 'linkedin_url', 'instagram_url', 'x_url',
     ];
@@ -25,6 +25,8 @@ class Edit extends Component
     public string $headline = '';
 
     public string $bio = '';
+
+    public string $about = '';
 
     public string $location = '';
 
@@ -72,6 +74,7 @@ class Edit extends Component
             'full_name' => ['required', 'string', 'max:120'],
             'headline' => ['nullable', 'string', 'max:120'],
             'bio' => ['nullable', 'string', 'max:500'],
+            'about' => ['nullable', 'string', 'max:3000'],
             'location' => ['nullable', 'string', 'max:120'],
             'years_experience' => ['required', 'integer', 'min:0', 'max:60'],
             'availability' => ['nullable', 'string', 'max:120'],

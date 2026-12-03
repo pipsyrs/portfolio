@@ -62,7 +62,9 @@
                                 <td>
                                     <div class="flex justify-end gap-1">
                                         @if ($cert->file_path)
-                                            <x-ui.button variant="ghost" size="sm" square icon="eye" :href="\App\Support\Uploads::url($cert->file_path)" target="_blank" rel="noopener" aria-label="View certificate file" />
+                                            @php $fileUrl = \App\Support\Uploads::url($cert->file_path); @endphp
+                                            <x-ui.button variant="ghost" size="sm" square icon="eye" :href="$fileUrl" target="_blank" rel="noopener" aria-label="View certificate file"
+                                                x-on:click.prevent="$dispatch('view-file', {{ Js::from(['url' => $fileUrl, 'title' => $cert->name]) }})" />
                                         @endif
                                         <x-ui.button variant="ghost" size="sm" square icon="pencil" wire:click="edit({{ $cert->id }})" aria-label="Edit {{ $cert->name }}" />
                                         <x-ui.button variant="ghost" size="sm" square icon="trash" wire:click="confirmDelete({{ $cert->id }})" aria-label="Delete {{ $cert->name }}" />

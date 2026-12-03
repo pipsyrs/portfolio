@@ -95,7 +95,7 @@
                         <ul class="mt-5 grid gap-4 sm:grid-cols-2">
                             @foreach ($project['gallery'] as $image)
                                 <li class="reveal">
-                                    <a href="{{ $image }}" target="_blank" rel="noopener" data-lightbox-item class="group block overflow-hidden rounded-2xl border border-line bg-canvas-2">
+                                    <a href="{{ $image }}" target="_blank" rel="noopener" data-view-file data-title="{{ __('landing.project.gallery_image', ['title' => $project['title'], 'n' => $loop->iteration]) }}" class="group block overflow-hidden rounded-2xl border border-line bg-canvas-2">
                                         <img src="{{ $image }}" alt="{{ __('landing.project.gallery_image', ['title' => $project['title'], 'n' => $loop->iteration]) }}" width="800" height="500"
                                             loading="lazy" decoding="async" class="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]">
                                     </a>
@@ -139,10 +139,4 @@
         </section>
     @endif
 
-    <dialog data-lightbox class="lightbox" aria-label="{{ __('landing.project.gallery') }}">
-        <form method="dialog" class="absolute right-3 top-3">
-            <button class="icon-btn bg-black/70 text-white border-white/20 hover:bg-black/80 hover:text-fg" aria-label="{{ __('landing.project.close') }}" data-lightbox-close><x-icon name="x" :size="20" /></button>
-        </form>
-        <img src="data:," alt="" class="max-h-[90vh] w-auto rounded-xl object-contain">
-    </dialog>
 @endsection

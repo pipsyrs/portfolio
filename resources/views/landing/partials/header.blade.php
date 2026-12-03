@@ -1,5 +1,6 @@
 @php
     $nav = array_filter([
+        'about' => filled($content['profile']['about'] ?? null) || filled($content['profile']['bio'] ?? null),
         'services' => $content['services'] !== [],
         'work' => $content['projects'] !== [],
         'experience' => $content['careers'] !== [],

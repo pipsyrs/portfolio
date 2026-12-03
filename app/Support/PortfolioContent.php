@@ -149,6 +149,7 @@ final class PortfolioContent
             'fullName' => $p->full_name,
             'headline' => $p->translate('headline', $locale),
             'bio' => $p->translate('bio', $locale),
+            'about' => $p->translate('about', $locale),
             'location' => $p->location,
             'yearsExperience' => $p->years_experience,
             'availability' => $p->translate('availability', $locale),

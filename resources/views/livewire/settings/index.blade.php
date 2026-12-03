@@ -72,7 +72,7 @@
                     </div>
                 </x-ui.card>
             @elseif ($tab === 'email')
-                <x-ui.card title="Email" description="SMTP server used by the contact form on your landing page. The form appears once host, sender and recipient are set.">
+                <x-ui.card title="Email" description="SMTP server used by the contact form on your landing page. Messages are delivered once host, sender and recipient are set.">
                     <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
                         <x-ui.input type="email" label="Recipient email" wire:model="contact_email" icon="mail" class="md:col-span-2" hint="Messages from the contact form are delivered here." />
                         <x-ui.input label="SMTP host" wire:model="mail_host" icon="server" placeholder="smtp.example.com" />
@@ -88,7 +88,7 @@
                         <x-ui.input label="Sender name" wire:model="mail_from_name" placeholder="{{ $site_name }}" optional />
                     </div>
                     <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
-                        <x-ui.badge dot :tone="$mailReady ? 'success' : 'neutral'">{{ $mailReady ? 'Contact form active' : 'Contact form inactive' }}</x-ui.badge>
+                        <x-ui.badge dot :tone="$mailReady ? 'success' : 'warning'">{{ $mailReady ? 'Contact form can deliver messages' : 'Not configured: contact form messages can’t be delivered' }}</x-ui.badge>
                         <x-ui.button type="button" variant="secondary" wire:click="sendTestEmail" loading="sendTestEmail">Save & send test email</x-ui.button>
                         @if ($hasMailPassword)
                             <x-ui.button type="button" variant="ghost" wire:click="removeMailPassword" wire:confirm="Remove the saved SMTP password?">Remove password</x-ui.button>

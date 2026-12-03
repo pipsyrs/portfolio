@@ -64,5 +64,6 @@
     </main>
 
     @include('landing.partials.footer', ['home' => $home, 'name' => $name])
+    @include('landing.partials.file-viewer')
 </body>
 </html>

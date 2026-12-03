@@ -227,10 +227,36 @@ function setMenu(open) {
     document.body.style.overflow = open ? 'hidden' : ''
 }
 
+/* ───────── File viewer: files open in a modal; links still work without JS ───────── */
+
+function openViewer(link) {
+    const viewer = $('[data-viewer]')
+    if (typeof viewer?.showModal !== 'function') return false
+
+    const url = link.href
+    const title = link.dataset.title || link.textContent.trim()
+    const pdf = /\.pdf$/i.test(new URL(url, location.href).pathname)
+    const media = pdf
+        ? Object.assign(document.createElement('iframe'), { src: url, title })
+        : Object.assign(document.createElement('img'), { src: url, alt: title, decoding: 'async' })
+
+    viewer.dataset.kind = pdf ? 'pdf' : 'image'
+    $('[data-viewer-title]', viewer).textContent = title
+    $('[data-viewer-download]', viewer).href = url
+    $('[data-viewer-body]', viewer).replaceChildren(media)
+    viewer.showModal()
+    return true
+}
+
+// Unload the file when the viewer closes (Esc, close button or backdrop); 'close' does not bubble.
+document.addEventListener('close', (event) => {
+    if (event.target.matches?.('[data-viewer]')) $('[data-viewer-body]', event.target).replaceChildren()
+}, true)
+
 /* ───────── Event delegation (survives page swaps) ───────── */
 
-document.addEventListener('click', async (event) => {
-    const target = event.target.closest('a, button, [data-lightbox]')
+document.addEventListener('click', (event) => {
+    const target = event.target.closest('a, button, [data-viewer]')
     if (!target) return
 
     if (target.matches('[data-locale-link]')) {
@@ -269,30 +295,13 @@ document.addEventListener('click', async (event) => {
         return
     }
 
-    if (target.matches('[data-copy]')) {
-        const label = $('[data-copy-label]', target)
-        try {
-            await navigator.clipboard.writeText(target.dataset.copy)
-            const original = label.textContent
-            label.textContent = target.dataset.copied
-            setTimeout(() => { label.textContent = original }, 1800)
-        } catch {
-            window.location.href = 'mailto:' + target.dataset.copy
-        }
+    if (target.matches('[data-view-file]')) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+        if (openViewer(target)) event.preventDefault()
         return
     }
-
-    // Gallery lightbox (native <dialog>); links still open the image without JS.
-    const lightbox = $('[data-lightbox]')
-    if (target.matches('[data-lightbox-item]') && typeof lightbox?.showModal === 'function') {
-        event.preventDefault()
-        const image = $('img', lightbox)
-        image.src = target.href
-        image.alt = $('img', target)?.alt ?? ''
-        lightbox.showModal()
-        return
-    }
-    if (target.matches('[data-lightbox]') && event.target === target) target.close()
+    // A click on the backdrop (the dialog itself, outside its panel) closes it.
+    if (target.matches('[data-viewer]') && event.target === target) target.close()
 })
 
 /* ───────── Contact form: sent in place; a plain POST still works without JS ───────── */
