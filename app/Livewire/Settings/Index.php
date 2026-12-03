@@ -23,7 +23,7 @@ class Index extends Component
     public const TABS = ['general' => 'General', 'seo' => 'SEO', 'appearance' => 'Appearance', 'email' => 'Email', 'integrations' => 'Integrations'];
 
     private const TEXT_FIELDS = ['site_name', 'tagline', 'default_language', 'meta_title', 'meta_description', 'theme', 'accent_color', 'ga_id', 'contact_email',
-        'mail_host', 'mail_port', 'mail_encryption', 'mail_username', 'mail_from_address', 'mail_from_name'];
+        'mail_host', 'mail_port', 'mail_encryption', 'mail_username', 'mail_from_address'];
 
     /** upload property => setting key */
     private const UPLOADS = ['logo' => 'logo_path', 'favicon' => 'favicon_path', 'og_image' => 'og_image_path'];
@@ -62,8 +62,6 @@ class Index extends Component
 
     public string $mail_from_address = '';
 
-    public string $mail_from_name = '';
-
     /** @var array<string, string> TRANSLATABLE settings in the secondary language */
     public array $translations = [];
 
@@ -101,8 +99,7 @@ class Index extends Component
             'mail_encryption' => ['required', 'in:'.implode(',', array_keys(SiteMailer::ENCRYPTION))],
             'mail_username' => ['nullable', 'string', 'max:255'],
             'mail_password' => ['nullable', 'string', 'max:255'],
-            'mail_from_address' => ['nullable', 'email', 'max:255', 'required_with:mail_host'],
-            'mail_from_name' => ['nullable', 'string', 'max:100'],
+            'mail_from_address' => ['nullable', 'email', 'max:255'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
             'favicon' => ['nullable', 'image', 'mimes:png', 'max:512', 'dimensions:max_width=512,max_height=512'],
             'og_image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
@@ -130,7 +127,7 @@ class Index extends Component
         return [
             'ga_id' => 'Google Analytics ID', 'og_image' => 'OG image', 'meta_title' => 'meta title', 'meta_description' => 'meta description',
             'contact_email' => 'recipient email', 'mail_host' => 'SMTP host', 'mail_port' => 'port', 'mail_encryption' => 'encryption',
-            'mail_username' => 'username', 'mail_password' => 'password', 'mail_from_address' => 'sender email', 'mail_from_name' => 'sender name',
+            'mail_username' => 'username', 'mail_password' => 'password', 'mail_from_address' => 'sender email',
         ];
     }
 
@@ -149,13 +146,16 @@ class Index extends Component
         'theme' => 'appearance', 'accent_color' => 'appearance',
         'ga_id' => 'integrations',
         'contact_email' => 'email', 'mail_host' => 'email', 'mail_port' => 'email', 'mail_encryption' => 'email',
-        'mail_username' => 'email', 'mail_password' => 'email', 'mail_from_address' => 'email', 'mail_from_name' => 'email',
+        'mail_username' => 'email', 'mail_password' => 'email', 'mail_from_address' => 'email',
     ];
 
     public function save(): void
     {
         try {
             $data = $this->validate();
+            if (filled($data['mail_host']) && ! SiteMailer::senderAddress($data)) {
+                throw ValidationException::withMessages(['mail_from_address' => 'Enter the SMTP account’s email here, or use an email address as the username.']);
+            }
         } catch (ValidationException $e) {
             $this->tab = self::FIELD_TABS[array_key_first($e->errors())] ?? $this->tab;
             throw $e;
@@ -208,7 +208,7 @@ class Index extends Component
                 topic: 'Test email',
                 body: 'This is a test from Settings → Email. If you can read it, the contact form can deliver messages.',
                 siteName: (string) Setting::get('site_name'),
-            ));
+            ), (string) Setting::get('site_name'));
         } catch (Throwable $e) {
             report($e);
             // Transport messages describe the connection (e.g. auth failed), not secrets; shown to the admin only.

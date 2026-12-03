@@ -1,11 +1,13 @@
-{{-- Plain-text mail: values are printed raw on purpose (no HTML is rendered). --}}
-New message from the contact form on {!! $siteName !!}.
+{{-- Plain-text part: values are printed raw on purpose (no HTML is rendered). --}}
+{!! __('mail.contact.eyebrow') !!} — {!! $siteName !!}
 
-Name:    {!! $senderName !!}
-Email:   {!! $senderEmail !!}
-Subject: {!! $topic ?: '—' !!}
+{!! __('mail.contact.from') !!}: {!! $senderName !!} <{!! $senderEmail !!}>
+{!! $topic ?: __('mail.contact.no_subject') !!}
+{!! $sentAt !!}
 
+{!! __('mail.contact.message') !!}:
 {!! $body !!}
 
 —
-Reply to this email to answer {!! $senderName !!} directly.
+{!! __('mail.contact.reply_hint', ['email' => $senderEmail]) !!}
+{!! __('mail.contact.footer', ['site' => $siteName]) !!} {!! $siteUrl !!}

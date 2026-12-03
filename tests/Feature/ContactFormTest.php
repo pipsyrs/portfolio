@@ -61,12 +61,41 @@ class ContactFormTest extends TestCase
     {
         $this->configureMail();
 
-        $this->postJson('/contact', self::VALID)->assertOk()->assertJson(['message' => __('landing.contact.form.sent')]);
+        $this->postJson('/contact', [...self::VALID, 'locale' => 'id'])->assertOk()->assertJson(['message' => __('landing.contact.form.sent')]);
 
         Mail::assertSent(ContactMessage::class, fn (ContactMessage $mail) => $mail->hasTo('owner@example.com')
             && $mail->hasReplyTo('jane@example.com')
-            && $mail->from[0]['address'] === 'no-reply@example.com'
-            && $mail->topic === 'New project');
+            && $mail->from[0] == ['address' => 'no-reply@example.com', 'name' => 'Jane Doe']
+            && $mail->topic === 'New project'
+            && $mail->locale === 'en'); // the owner's site language, not the visitor's
+    }
+
+    public function test_mail_uses_the_themed_template_escaped_and_in_the_site_language(): void
+    {
+        Setting::put(['accent_color' => '#0891B2']);
+        $mail = new ContactMessage('Jane <b>Doe</b>', 'jane@example.com', 'New project', "Hello\n<script>alert(1)</script>", 'Portfolio');
+
+        $mail->assertSeeInHtml('#0891B2', false)
+            ->assertSeeInHtml('Jane &lt;b&gt;Doe&lt;/b&gt;', false)
+            ->assertDontSeeInHtml('<script>alert(1)', false)
+            ->assertSeeInHtml('Hello<br>', false)
+            ->assertSeeInHtml('href="mailto:jane@example.com?subject=Re%3A%20New%20project"', false)
+            ->assertSeeInText('<script>alert(1)</script>')
+            ->assertSeeInHtml('New message · Contact form');
+
+        (new ContactMessage('Jane', 'jane@example.com', '', 'Halo semuanya', 'Portfolio'))->locale('id')
+            ->assertSeeInHtml('Pesan baru · Formulir kontak')
+            ->assertSeeInHtml('Tanpa subjek');
+    }
+
+    public function test_smtp_username_is_the_sender_address_when_none_is_set(): void
+    {
+        $this->configureMail();
+        Setting::put(['mail_from_address' => '', 'mail_username' => 'me@example.com']);
+
+        $this->postJson('/contact', self::VALID)->assertOk();
+        Mail::assertSent(ContactMessage::class, fn (ContactMessage $mail) => $mail->from[0] == ['address' => 'me@example.com', 'name' => 'Jane Doe']
+            && $mail->hasReplyTo('jane@example.com'));
     }
 
     public function test_invalid_input_returns_translated_field_errors(): void
@@ -157,5 +186,7 @@ class ContactFormTest extends TestCase
         Livewire::test(Settings::class)->assertSet('mail_password', '')->assertDontSee('s3cret-pass');
 
         Livewire::test(Settings::class)->set('mail_host', 'bad host;rm')->call('save')->assertHasErrors('mail_host')->assertSet('tab', 'email');
+        Livewire::test(Settings::class)->set('mail_from_address', '')->set('mail_username', 'apikey')->call('save')
+            ->assertHasErrors('mail_from_address')->assertSet('tab', 'email');
     }
 }

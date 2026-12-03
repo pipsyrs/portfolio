@@ -15,21 +15,38 @@ final class SiteMailer
 
     private const MAILER = 'site';
 
-    /** Ready when there is a recipient, an SMTP host and a sender address. */
+    /** Ready when there is a recipient, an SMTP host and an address to send from. */
     public static function configured(): bool
     {
         $s = Setting::allValues();
 
-        return filled($s['contact_email']) && filled($s['mail_host']) && filled($s['mail_from_address']);
+        return filled($s['contact_email']) && filled($s['mail_host']) && self::senderAddress($s) !== null;
     }
 
-    /** Sends to the contact email, from the configured sender. */
-    public static function send(Mailable $mail): void
+    /**
+     * The From address: the configured sender, else the SMTP username when it is an email.
+     * It must belong to the SMTP account: providers reject or rewrite any other address, and
+     * a visitor's own address would fail SPF/DMARC. The visitor is shown as the From name instead.
+     */
+    public static function senderAddress(array $s): ?string
+    {
+        foreach ([$s['mail_from_address'], $s['mail_username']] as $address) {
+            if (filter_var($address, FILTER_VALIDATE_EMAIL)) {
+                return $address;
+            }
+        }
+
+        return null;
+    }
+
+    /** Sends to the contact email; $fromName is what the inbox shows as the sender. */
+    public static function send(Mailable $mail, string $fromName): void
     {
         $s = Setting::allValues();
 
         self::register($s);
-        $mail->from($s['mail_from_address'], $s['mail_from_name'] ?: $s['site_name']);
+        // The recipient is the site owner: write the mail in the site's default language.
+        $mail->from(self::senderAddress($s), $fromName)->locale(Locales::default());
         Mail::mailer(self::MAILER)->to($s['contact_email'])->send($mail);
     }
 

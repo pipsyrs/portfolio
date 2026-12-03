@@ -46,14 +46,16 @@ class ContactController extends Controller
             return $this->respond($request, false, ['form' => __('landing.contact.form.failed')], 503);
         }
 
+        $name = $this->line($data['name']);
         try {
+            // Shown as "Visitor Name" in the inbox; Reply-To is the visitor's email (see ContactMessage).
             SiteMailer::send(new ContactMessage(
-                senderName: $this->line($data['name']),
+                senderName: $name,
                 senderEmail: $data['email'],
                 topic: $this->line($data['subject'] ?? ''),
                 body: trim($data['message']),
                 siteName: (string) Setting::get('site_name'),
-            ));
+            ), $name);
         } catch (Throwable $e) {
             report($e);
 

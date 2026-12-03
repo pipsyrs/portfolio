@@ -72,7 +72,7 @@
                     </div>
                 </x-ui.card>
             @elseif ($tab === 'email')
-                <x-ui.card title="Email" description="SMTP server used by the contact form on your landing page. Messages are delivered once host, sender and recipient are set.">
+                <x-ui.card title="Email" description="SMTP server used by the contact form on your landing page. Messages are delivered once the host and recipient are set.">
                     <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
                         <x-ui.input type="email" label="Recipient email" wire:model="contact_email" icon="mail" class="md:col-span-2" hint="Messages from the contact form are delivered here." />
                         <x-ui.input label="SMTP host" wire:model="mail_host" icon="server" placeholder="smtp.example.com" />
@@ -84,8 +84,8 @@
                         <x-ui.input type="password" label="Password" wire:model="mail_password" autocomplete="new-password" optional
                             placeholder="{{ $hasMailPassword ? '•••••••• (saved)' : '' }}"
                             hint="{{ $hasMailPassword ? 'Stored encrypted. Leave empty to keep it.' : 'Stored encrypted.' }}" />
-                        <x-ui.input type="email" label="Sender email" wire:model="mail_from_address" placeholder="no-reply@example.com" hint="Usually must belong to the SMTP account." />
-                        <x-ui.input label="Sender name" wire:model="mail_from_name" placeholder="{{ $site_name }}" optional />
+                        <x-ui.input type="email" label="Sender email" wire:model="mail_from_address" placeholder="no-reply@example.com" class="md:col-span-2" optional
+                            hint="Address of the SMTP account. Leave empty when the username is an email. Messages show the visitor’s name as sender, and replying goes straight to the visitor’s email." />
                     </div>
                     <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
                         <x-ui.badge dot :tone="$mailReady ? 'success' : 'warning'">{{ $mailReady ? 'Contact form can deliver messages' : 'Not configured: contact form messages can’t be delivered' }}</x-ui.badge>

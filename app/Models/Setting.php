@@ -39,7 +39,6 @@ class Setting extends Model
         'mail_username' => '',
         'mail_password' => null,
         'mail_from_address' => '',
-        'mail_from_name' => '',
         // JSON {locale: {key: value}} for the TRANSLATABLE keys.
         'translations' => null,
     ];
