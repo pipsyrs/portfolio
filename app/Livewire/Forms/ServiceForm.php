@@ -3,9 +3,7 @@
 namespace App\Livewire\Forms;
 
 use App\Models\Service;
-use App\Support\Locales;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 class ServiceForm extends RecordForm
@@ -22,12 +20,9 @@ class ServiceForm extends RecordForm
 
     public bool $is_active = true;
 
-    /** @var array<string, string> */
-    public array $translations = [];
-
     protected function rules(): array
     {
-        $rules = [
+        return [
             'title' => ['required', 'string', 'max:80'],
             'icon' => ['required', Rule::in(config('portfolio.icon_choices'))],
             'short_description' => ['required', 'string', 'max:160'],
@@ -35,8 +30,6 @@ class ServiceForm extends RecordForm
             'sort_order' => ['required', 'integer', 'min:0', 'max:999'],
             'is_active' => ['boolean'],
         ];
-
-        return $rules + Service::translationRules($rules);
     }
 
     protected function validationAttributes(): array
@@ -57,7 +50,6 @@ class ServiceForm extends RecordForm
         return [
             ...$record->only(['title', 'icon', 'short_description', 'sort_order', 'is_active']),
             'description' => (string) $record->description,
-            'translations' => $record->translationValues(Locales::secondary()),
         ];
     }
 
@@ -65,8 +57,7 @@ class ServiceForm extends RecordForm
     {
         $service = $this->record ?? new Service;
         $data = $this->validate();
-        $service->fill(Arr::except($data, 'translations'))
-            ->setTranslation(Locales::secondary(), $data['translations'] ?? [])->save();
+        $service->fill($data)->save();
 
         return $service;
     }

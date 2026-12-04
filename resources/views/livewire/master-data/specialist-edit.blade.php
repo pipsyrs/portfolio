@@ -3,10 +3,6 @@
         <div class="space-y-5">
             <x-ui.input label="Name" wire:model="form.name" placeholder="e.g. Performance Optimisation" />
             <x-ui.rich-editor label="Description" wire:model="form.description" compact optional />
-            <x-ui.translations prefix="form.translations">
-                <x-ui.input label="Name" wire:model="form.translations.name" optional />
-                <x-ui.rich-editor label="Description" wire:model="form.translations.description" compact optional />
-            </x-ui.translations>
         </div>
     </x-ui.card>
 

@@ -6,9 +6,6 @@
             <x-ui.input label="Issuer" wire:model="form.issuer" icon="building" placeholder="e.g. LSP Informatika · BNSP" />
             <x-ui.rich-editor label="Description" wire:model="form.description" placeholder="What this certification proves" compact optional />
             <x-ui.input label="Skills" wire:model="form.skills" icon="tag" placeholder="e.g. OOP, Database design, Web app development" hint="Separate skills with commas" optional />
-            <x-ui.translations prefix="form.translations">
-                <x-ui.rich-editor label="Description" wire:model="form.translations.description" compact optional />
-            </x-ui.translations>
         </div>
     </x-ui.card>
 

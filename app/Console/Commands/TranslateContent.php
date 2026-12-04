@@ -59,6 +59,6 @@ class TranslateContent extends Command
     {
         return $this->option('force')
             ? array_keys(array_filter($base, 'filled'))
-            : AutoTranslate::pending($base, [], $translated, $translated);
+            : AutoTranslate::pending($base, $translated);
     }
 }

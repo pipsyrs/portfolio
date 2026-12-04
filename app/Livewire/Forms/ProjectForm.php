@@ -5,7 +5,6 @@ namespace App\Livewire\Forms;
 use App\Enums\ProjectCategory;
 use App\Enums\ProjectStatus;
 use App\Models\Project;
-use App\Support\Locales;
 use App\Support\Uploads;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -51,14 +50,11 @@ class ProjectForm extends RecordForm
     /** @var array<int, mixed> new gallery uploads */
     public array $gallery = [];
 
-    /** @var array<string, string> */
-    public array $translations = [];
-
     protected function rules(): array
     {
         $existing = $this->record?->images()->count() ?? 0;
 
-        $rules = [
+        return [
             'title' => ['required', 'string', 'max:120'],
             'slug' => ['required', 'string', 'max:140', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
                 Rule::unique('projects', 'slug')->ignore($this->record?->getKey())],
@@ -80,8 +76,6 @@ class ProjectForm extends RecordForm
             'gallery' => ['array', 'max:'.max(0, self::MAX_GALLERY - $existing)],
             'gallery.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
-
-        return $rules + Project::translationRules($rules);
     }
 
     protected function messages(): array
@@ -111,7 +105,6 @@ class ProjectForm extends RecordForm
             'year' => $record->year ?? '',
             'tech_stack_ids' => $record->techStacks()->pluck('tech_stacks.id')->all(),
             'infra_tool_ids' => $record->infraTools()->pluck('infra_tools.id')->all(),
-            'translations' => $record->translationValues(Locales::secondary()),
         ];
     }
 
@@ -121,8 +114,7 @@ class ProjectForm extends RecordForm
 
         return DB::transaction(function () use ($data) {
             $project = $this->record ?? new Project;
-            $project->fill(Arr::except($data, ['tech_stack_ids', 'infra_tool_ids', 'thumbnail', 'gallery', 'translations']))
-                ->setTranslation(Locales::secondary(), $data['translations'] ?? []);
+            $project->fill(Arr::except($data, ['tech_stack_ids', 'infra_tool_ids', 'thumbnail', 'gallery']));
             $project->year = $data['year'] === '' ? null : $data['year'];
 
             if ($project->status === ProjectStatus::Published && $project->published_at === null) {

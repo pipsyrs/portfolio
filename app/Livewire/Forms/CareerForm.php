@@ -4,7 +4,6 @@ namespace App\Livewire\Forms;
 
 use App\Enums\EmploymentType;
 use App\Models\Career;
-use App\Support\Locales;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -30,12 +29,9 @@ class CareerForm extends RecordForm
     /** @var list<int> */
     public array $tech_stack_ids = [];
 
-    /** @var array<string, string> */
-    public array $translations = [];
-
     protected function rules(): array
     {
-        $rules = [
+        return [
             'company' => ['required', 'string', 'max:120'],
             'position' => ['required', 'string', 'max:120'],
             'employment_type' => ['required', Rule::enum(EmploymentType::class)],
@@ -47,8 +43,6 @@ class CareerForm extends RecordForm
             'tech_stack_ids' => ['array', 'max:20'],
             'tech_stack_ids.*' => ['integer', 'distinct', Rule::exists('tech_stacks', 'id')],
         ];
-
-        return $rules + Career::translationRules($rules);
     }
 
     protected function validationAttributes(): array
@@ -67,7 +61,6 @@ class CareerForm extends RecordForm
             'start_date' => $record->start_date->format('Y-m-d'),
             'end_date' => (string) $record->end_date?->format('Y-m-d'),
             'tech_stack_ids' => $record->techStacks()->pluck('tech_stacks.id')->all(),
-            'translations' => $record->translationValues(Locales::secondary()),
         ];
     }
 
@@ -77,8 +70,7 @@ class CareerForm extends RecordForm
         $data['end_date'] = $this->is_current ? null : $data['end_date'];
 
         $career = $this->record ?? new Career;
-        $career->fill(Arr::except($data, ['tech_stack_ids', 'translations']))
-            ->setTranslation(Locales::secondary(), $data['translations'] ?? [])->save();
+        $career->fill(Arr::except($data, 'tech_stack_ids'))->save();
         $career->techStacks()->sync($data['tech_stack_ids']);
 
         return $career;

@@ -4,11 +4,6 @@
             <x-ui.input label="Title" wire:model="form.title" placeholder="e.g. Product Engineering" />
             <x-ui.textarea label="Short description" wire:model="form.short_description" :max="160" rows="2" placeholder="One or two lines shown on the card" />
             <x-ui.rich-editor label="Detailed description" wire:model="form.description" placeholder="Shown under the short description on the card" optional />
-            <x-ui.translations prefix="form.translations">
-                <x-ui.input label="Title" wire:model="form.translations.title" optional />
-                <x-ui.textarea label="Short description" wire:model="form.translations.short_description" :max="160" rows="2" optional />
-                <x-ui.rich-editor label="Detailed description" wire:model="form.translations.description" optional />
-            </x-ui.translations>
         </div>
     </x-ui.card>
 

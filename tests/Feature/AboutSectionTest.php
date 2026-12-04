@@ -40,7 +40,8 @@ class AboutSectionTest extends TestCase
         $profile->update(['about' => null]);
         $this->get('/')->assertSee('id="about"', false)->assertSee($profile->bio);
 
-        $profile->fill(['about' => 'English story.'])->setTranslation('id', ['about' => 'Cerita Indonesia.'])->save();
+        $profile->update(['about' => 'English story.']);
+        $profile->forceFill(['translations' => ['id' => ['about' => 'Cerita Indonesia.']]])->save();
         $this->get('/id')->assertSee('Cerita Indonesia.')->assertSee('Tentang saya')->assertSee('Berdomisili di');
     }
 
@@ -51,19 +52,19 @@ class AboutSectionTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee('id="about"', false)->assertDontSee('#about"', false);
     }
 
-    public function test_profile_form_saves_about_and_its_translation(): void
+    public function test_profile_form_saves_about(): void
     {
         $this->actingAs(User::factory()->create());
 
         Livewire::test(ProfileEdit::class)
             ->set('about', 'My longer story.')
-            ->set('translations.about', 'Cerita panjang saya.')
             ->call('save')
             ->assertHasNoErrors();
 
         $profile = Profile::query()->first();
         $this->assertSame('My longer story.', $profile->about);
-        $this->assertSame('Cerita panjang saya.', $profile->translate('about', 'id'));
+        // Without DeepL the other language shows the default-language text.
+        $this->assertSame('My longer story.', $profile->translate('about', 'id'));
 
         Livewire::test(ProfileEdit::class)->set('about', str_repeat('a', 15001))->call('save')->assertHasErrors('about');
     }

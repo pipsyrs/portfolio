@@ -15,7 +15,7 @@ class AuthTest extends TestCase
 
     public function test_login_page_renders_with_noindex_and_security_headers(): void
     {
-        $this->get('/admin/login')->assertOk()
+        $this->get(route('login'))->assertOk()
             ->assertSee('noindex, nofollow', false)
             ->assertHeader('X-Frame-Options', 'DENY')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
@@ -80,8 +80,8 @@ class AuthTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $this->get('/admin/logout')->assertStatus(405);
-        $this->post('/admin/logout')->assertRedirect(route('login'));
+        $this->get(route('logout'))->assertStatus(405);
+        $this->post(route('logout'))->assertRedirect(route('login'));
         $this->assertGuest();
     }
 

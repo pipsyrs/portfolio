@@ -41,7 +41,7 @@ class AutoTranslateTest extends TestCase
             'summary' => 'Fast API', 'description' => '<p>Built <strong>it</strong></p>']);
     }
 
-    public function test_saving_in_the_dashboard_translates_empty_fields_and_keeps_typed_ones(): void
+    public function test_saving_in_the_dashboard_translates_every_field(): void
     {
         $this->fakeDeepL();
         $this->actingAs(User::factory()->create());
@@ -49,36 +49,34 @@ class AutoTranslateTest extends TestCase
         Livewire::test(ProjectEdit::class)
             ->set('form.title', 'My App')->set('form.category', 'web_app')->set('form.status', 'published')
             ->set('form.summary', 'Ships fast')->set('form.description', '<p>Hello <strong>world</strong></p>')
-            ->set('form.translations.title', 'Aplikasiku')
             ->call('save')->assertHasNoErrors();
 
         $translated = Project::query()->sole()->translations['id'];
-        $this->assertSame('Aplikasiku', $translated['title']);
+        $this->assertSame('ID:My App', $translated['title']);
         $this->assertSame('ID:Ships fast', $translated['summary']);
         $this->assertStringContainsString('<strong>world</strong>', $translated['description']);
 
         Http::assertSent(fn (Request $r) => $r->url() === 'https://api-free.deepl.com/v2/translate'
             && $r->hasHeader('Authorization', 'DeepL-Auth-Key test-key:fx')
-            && $r['source_lang'] === 'EN' && $r['target_lang'] === 'ID' && ! isset($r['tag_handling']) && $r['text'] === ['Ships fast']);
+            && $r['source_lang'] === 'EN' && $r['target_lang'] === 'ID' && ! isset($r['tag_handling']) && $r['text'] === ['My App', 'Ships fast']);
         Http::assertSent(fn (Request $r) => ($r['tag_handling'] ?? null) === 'html' && $r['text'] === ['<p>Hello <strong>world</strong></p>']);
         Http::assertSentCount(2);
     }
 
-    public function test_changed_text_is_retranslated_unless_its_translation_was_edited_too(): void
+    public function test_changed_text_is_retranslated(): void
     {
         $this->fakeDeepL();
         $project = $this->project();
         $this->assertSame('ID:Alpha', $project->fresh()->translations['id']['title']);
 
-        $project = $project->fresh();
-        $project->title = 'Beta';
-        $project->save();
+        $project->fresh()->update(['title' => 'Beta']);
         $this->assertSame('ID:Beta', $project->fresh()->translations['id']['title']);
+        $this->assertSame('ID:Fast API', $project->fresh()->translations['id']['summary']);
 
-        $project = $project->fresh();
-        $project->summary = 'Faster API';
-        $project->setTranslation('id', ['summary' => 'Ringkasan manual'] + $project->translations['id'])->save();
-        $this->assertSame('Ringkasan manual', $project->fresh()->translations['id']['summary']);
+        // Clearing a field removes its translation too.
+        $project->fresh()->update(['role' => 'Lead']);
+        $project->fresh()->update(['role' => null]);
+        $this->assertArrayNotHasKey('role', $project->fresh()->translations['id']);
 
         // An unrelated save sends nothing.
         $count = count(Http::recorded());
@@ -116,6 +114,17 @@ class AutoTranslateTest extends TestCase
         Log::shouldHaveReceived('warning')->withArgs(fn ($message) => $message === 'Auto translation failed');
     }
 
+    public function test_without_deepl_changed_text_falls_back_to_the_default_language(): void
+    {
+        $project = $this->project();
+        $project->forceFill(['translations' => ['id' => ['title' => 'Judul', 'summary' => 'Ringkas']]])->save();
+        $project->update(['title' => 'Gamma']);
+
+        $this->assertSame('Gamma', $project->fresh()->translate('title', 'id'));
+        $this->assertSame('Ringkas', $project->fresh()->translate('summary', 'id'));
+        Http::assertNothingSent();
+    }
+
     public function test_settings_and_a_non_english_default_language_are_supported(): void
     {
         Setting::put(['default_language' => 'id']);
@@ -133,14 +142,14 @@ class AutoTranslateTest extends TestCase
         $this->artisan('content:translate')->expectsOutput('Set DEEPL_APIKEY in .env first.')->assertFailed();
 
         $project = $this->project();
-        $project->setTranslation('id', ['title' => 'Judul manual'])->save();
+        $project->forceFill(['translations' => ['id' => ['title' => 'Judul lama']]])->save();
         Service::query()->create(['title' => 'APIs', 'icon' => 'code', 'short_description' => 'Fast', 'is_active' => true]);
         Setting::put(['tagline' => 'Hello']);
 
         $this->fakeDeepL();
         $this->artisan('content:translate')->expectsOutput('5 field(s) translated into Bahasa Indonesia.')->assertSuccessful();
 
-        $this->assertSame(['title' => 'Judul manual', 'summary' => 'ID:Fast API'], array_intersect_key($project->fresh()->translations['id'], ['title' => 1, 'summary' => 1]));
+        $this->assertSame(['title' => 'Judul lama', 'summary' => 'ID:Fast API'], array_intersect_key($project->fresh()->translations['id'], ['title' => 1, 'summary' => 1]));
         $this->assertSame('ID:Fast', Service::query()->sole()->translations['id']['short_description']);
         $this->assertSame('ID:Hello', Setting::translations()['id']['tagline']);
 

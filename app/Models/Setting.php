@@ -62,8 +62,11 @@ class Setting extends Model
     /** @param array<string, mixed> $values */
     public static function put(array $values): void
     {
-        $before = self::allValues();
-        $translationsBefore = self::translations();
+        // A changed translatable setting loses its outdated translation in the same write.
+        $changed = array_keys(array_diff_assoc(array_intersect_key($values, array_flip(self::TRANSLATABLE)), self::allValues()));
+        if ($changed && ! array_key_exists('translations', $values)) {
+            $values['translations'] = AutoTranslate::forget(self::translations(), $changed) ?: null;
+        }
 
         foreach (array_intersect_key($values, self::DEFAULTS) as $key => $value) {
             $value = is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : $value;
@@ -73,13 +76,9 @@ class Setting extends Model
         PortfolioContent::flush();
 
         if (AutoTranslate::enabled()) {
-            $locale = Locales::secondary();
-            $base = array_intersect_key(self::allValues(), array_flip(self::TRANSLATABLE));
             $fields = AutoTranslate::pending(
-                $base,
-                array_keys(array_diff_assoc($base, array_intersect_key($before, $base))),
-                $translationsBefore[$locale] ?? [],
-                self::translations()[$locale] ?? [],
+                array_intersect_key(self::allValues(), array_flip(self::TRANSLATABLE)),
+                self::translations()[Locales::secondary()] ?? [],
             );
             if ($fields) {
                 AutoTranslate::later(fn () => AutoTranslate::settings($fields));

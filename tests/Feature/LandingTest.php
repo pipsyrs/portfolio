@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Forms\CareerForm;
 use App\Livewire\Profile\Edit as ProfileEdit;
 use App\Livewire\Services\Edit as ServiceEdit;
 use App\Livewire\Settings\Index as Settings;
@@ -118,7 +117,7 @@ class LandingTest extends TestCase
     {
         $this->seedContent();
         $service = Service::query()->orderBy('sort_order')->first();
-        $service->setTranslation('id', ['title' => 'Pengembangan Produk'])->save();
+        $service->forceFill(['translations' => ['id' => ['title' => 'Pengembangan Produk']]])->save();
 
         $this->get('/id')->assertOk()
             ->assertSee('<html lang="id"', false)
@@ -156,7 +155,9 @@ class LandingTest extends TestCase
     public function test_hero_terminal_and_locations_are_localised(): void
     {
         $this->seedContent();
-        Career::query()->first()->fill(['location' => 'Remote'])->setTranslation('id', ['location' => 'Jarak jauh'])->save();
+        $career = Career::query()->first();
+        $career->update(['location' => 'Remote']);
+        $career->forceFill(['translations' => ['id' => ['location' => 'Jarak jauh']]])->save();
 
         $key = fn (string $name) => '<span class="k">"'.$name.'"</span>';
         $this->get('/')->assertSee($key('experience'), false)->assertSee('+ yrs')->assertSee('Remote');
@@ -188,38 +189,28 @@ class LandingTest extends TestCase
             ->assertSee('hreflang="id"', false);
     }
 
-    public function test_dashboard_forms_save_translations(): void
+    public function test_translations_follow_the_default_language_text(): void
     {
         $this->seedContent();
         $this->actingAs(User::factory()->create());
         $service = Service::query()->first();
-
-        Livewire::test(ServiceEdit::class, ['service' => $service])
-            ->set('form.translations.title', str_repeat('x', 81))->call('save')->assertHasErrors('form.translations.title')
-            ->set('form.translations.title', 'Judul')->set('form.translations.short_description', 'Ringkas')->call('save')->assertHasNoErrors();
-
-        $service->refresh();
-        $this->assertSame(['id' => ['title' => 'Judul', 'short_description' => 'Ringkas']], $service->translations);
+        $service->forceFill(['translations' => ['id' => ['title' => 'Judul', 'short_description' => 'Ringkas']]])->save();
         $this->assertSame('Judul', $service->translate('title', 'id'));
         $this->assertNotSame('Judul', $service->translate('title', 'en'));
 
+        // No hand-written translations in the dashboard: an edited field drops its outdated translation.
         Livewire::test(ServiceEdit::class, ['service' => $service])
-            ->assertSet('form.translations.title', 'Judul')
-            ->set('form.translations.title', '')->set('form.translations.short_description', '')->call('save')->assertHasNoErrors();
-        $this->assertNull($service->fresh()->translations);
+            ->assertDontSeeHtml('translations.')
+            ->set('form.title', 'Renamed')->call('save')->assertHasNoErrors();
+        $this->assertSame(['id' => ['short_description' => 'Ringkas']], $service->fresh()->translations);
+        $this->assertSame('Renamed', $service->fresh()->translate('title', 'id'));
 
-        Livewire::test(ProfileEdit::class)->set('translations.headline', 'Pengembang Full-stack')->call('save')->assertHasNoErrors();
-        $this->get('/id')->assertSee('Pengembang Full-stack');
+        Livewire::test(ProfileEdit::class)->assertDontSeeHtml('translations.');
 
-        Livewire::test(Settings::class)->set('translations.tagline', 'Aplikasi web yang siap tumbuh.')->call('save')->assertHasNoErrors();
-        $this->assertSame('Aplikasi web yang siap tumbuh.', Setting::translated('tagline', 'id'));
-        $this->get('/id')->assertSee('Aplikasi web yang siap tumbuh.');
-    }
-
-    public function test_translation_rules_mirror_the_base_rules(): void
-    {
-        $this->assertSame(['nullable', 'string', 'max:120'], Career::translationRules(['position' => ['required', 'string', 'max:120']])['translations.position']);
-        $this->assertArrayHasKey('translations.description', Career::translationRules([]));
-        $this->assertTrue(class_exists(CareerForm::class));
+        Setting::put(['translations' => ['id' => ['tagline' => 'Lama', 'meta_title' => 'Judul']]]);
+        Livewire::test(Settings::class)->assertDontSeeHtml('translations.')
+            ->set('tagline', 'Web apps that scale.')->call('save')->assertHasNoErrors();
+        $this->assertSame('Web apps that scale.', Setting::translated('tagline', 'id'));
+        $this->assertSame('Judul', Setting::translated('meta_title', 'id'));
     }
 }

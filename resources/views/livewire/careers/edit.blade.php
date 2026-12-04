@@ -4,11 +4,6 @@
             <x-ui.input label="Position" wire:model="form.position" placeholder="e.g. Full-stack Developer" />
             <x-ui.input label="Company" wire:model="form.company" icon="building" placeholder="e.g. LLDIKTI Wilayah IV" />
             <x-ui.rich-editor label="Description" wire:model="form.description" placeholder="What you built and the impact it had" hint="Tip: a bulleted list reads best in the timeline." optional />
-            <x-ui.translations prefix="form.translations">
-                <x-ui.input label="Position" wire:model="form.translations.position" optional />
-                <x-ui.input label="Location" wire:model="form.translations.location" icon="map-pin" optional />
-                <x-ui.rich-editor label="Description" wire:model="form.translations.description" optional />
-            </x-ui.translations>
         </div>
     </x-ui.card>
 

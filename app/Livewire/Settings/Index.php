@@ -62,9 +62,6 @@ class Index extends Component
 
     public string $mail_from_address = '';
 
-    /** @var array<string, string> TRANSLATABLE settings in the secondary language */
-    public array $translations = [];
-
     public $logo = null;
 
     public $favicon = null;
@@ -79,12 +76,11 @@ class Index extends Component
         foreach (self::TEXT_FIELDS as $field) {
             $this->{$field} = (string) Setting::get($field);
         }
-        $this->fillTranslations();
     }
 
     protected function rules(): array
     {
-        $rules = [
+        return [
             'site_name' => ['required', 'string', 'max:60'],
             'tagline' => ['nullable', 'string', 'max:120'],
             'default_language' => ['required', 'in:'.implode(',', array_keys(Locales::SUPPORTED))],
@@ -104,13 +100,6 @@ class Index extends Component
             'favicon' => ['nullable', 'image', 'mimes:png', 'max:512', 'dimensions:max_width=512,max_height=512'],
             'og_image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
         ];
-
-        $rules['translations'] = ['array'];
-        foreach (Setting::TRANSLATABLE as $key) {
-            $rules["translations.{$key}"] = ['nullable', 'string', ...array_slice($rules[$key], 2)];
-        }
-
-        return $rules;
     }
 
     protected function messages(): array
@@ -142,7 +131,6 @@ class Index extends Component
     private const FIELD_TABS = [
         'site_name' => 'general', 'tagline' => 'general', 'default_language' => 'general', 'logo' => 'general', 'favicon' => 'general',
         'meta_title' => 'seo', 'meta_description' => 'seo', 'og_image' => 'seo',
-        'translations.tagline' => 'general', 'translations.meta_title' => 'seo', 'translations.meta_description' => 'seo',
         'theme' => 'appearance', 'accent_color' => 'appearance',
         'ga_id' => 'integrations',
         'contact_email' => 'email', 'mail_host' => 'email', 'mail_port' => 'email', 'mail_encryption' => 'email',
@@ -166,14 +154,6 @@ class Index extends Component
             $values['mail_password'] = SiteMailer::encryptPassword($data['mail_password']);
         }
 
-        $translations = Setting::translations();
-        $secondary = Locales::secondary();
-        $translations[$secondary] = array_filter(
-            array_intersect_key($data['translations'] ?? [], array_flip(Setting::TRANSLATABLE)),
-            fn ($value) => is_string($value) && trim($value) !== '',
-        );
-        $values['translations'] = array_filter($translations);
-
         foreach (self::UPLOADS as $property => $key) {
             if ($this->{$property}) {
                 $values[$key] = Uploads::replace(Setting::get($key), $property === 'favicon'
@@ -184,8 +164,6 @@ class Index extends Component
 
         Setting::put($values);
         $this->reset('logo', 'favicon', 'og_image', 'mail_password');
-        // A changed default language changes which language the translation fields hold.
-        $this->fillTranslations();
         $this->dispatch('theme-default', mode: $values['theme']);
         $this->dispatch('toast', message: 'Settings saved');
     }
@@ -233,12 +211,6 @@ class Index extends Component
         $this->{$property} = null;
         Uploads::delete(Setting::get($key));
         Setting::put([$key => null]);
-    }
-
-    private function fillTranslations(): void
-    {
-        $stored = Setting::translations()[Locales::secondary()] ?? [];
-        $this->translations = array_map(fn ($key) => (string) ($stored[$key] ?? ''), array_combine(Setting::TRANSLATABLE, Setting::TRANSLATABLE));
     }
 
     private function previewFor(string $property): ?string

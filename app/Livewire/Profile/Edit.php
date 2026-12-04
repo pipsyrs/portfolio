@@ -3,7 +3,6 @@
 namespace App\Livewire\Profile;
 
 use App\Models\Profile;
-use App\Support\Locales;
 use App\Support\Uploads;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -54,9 +53,6 @@ class Edit extends Component
 
     public string $x_url = '';
 
-    /** @var array<string, string> */
-    public array $translations = [];
-
     public $avatar = null;
 
     public $resume = null;
@@ -70,7 +66,7 @@ class Edit extends Component
     {
         $url = ['nullable', 'url:https,http', 'max:255'];
 
-        $rules = [
+        return [
             'full_name' => ['required', 'string', 'max:120'],
             'headline' => ['nullable', 'string', 'max:120'],
             'bio' => ['nullable', 'string', 'max:500'],
@@ -92,8 +88,6 @@ class Edit extends Component
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'resume' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
         ];
-
-        return $rules + Profile::translationRules($rules);
     }
 
     protected function messages(): array
@@ -125,7 +119,6 @@ class Edit extends Component
         $data = $this->validate();
         $profile = Profile::current();
         $profile->fill(collect($data)->only(self::FIELDS)->map(fn ($v) => $v === '' ? null : $v)->all());
-        $profile->setTranslation(Locales::secondary(), $data['translations'] ?? []);
 
         if ($this->avatar) {
             $profile->avatar_path = Uploads::replace($profile->avatar_path, Uploads::image($this->avatar, 'profile', 640));
@@ -167,7 +160,6 @@ class Edit extends Component
         foreach (self::FIELDS as $field) {
             $this->{$field} = $profile->{$field} ?? ($field === 'years_experience' ? 0 : '');
         }
-        $this->translations = $profile->translationValues(Locales::secondary());
     }
 
     public function render()

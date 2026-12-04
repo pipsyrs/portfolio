@@ -13,12 +13,6 @@
                 <x-ui.rich-editor label="About me" wire:model="about" class="md:col-span-2"
                     placeholder="Your story for the About section: how you started, what you focus on, how you work."
                     hint="Shown in the About section of the landing page. Falls back to the short bio when empty." optional />
-                <x-ui.translations id="tr-basic" class="md:col-span-2">
-                    <x-ui.input label="Headline" wire:model="translations.headline" optional />
-                    <x-ui.textarea label="Short bio" wire:model="translations.bio" :max="500" rows="4" optional />
-                    <x-ui.input label="Location" wire:model="translations.location" icon="map-pin" optional />
-                    <x-ui.rich-editor label="About me" wire:model="translations.about" optional />
-                </x-ui.translations>
             </div>
         </x-ui.card>
 
@@ -28,9 +22,6 @@
                 <x-ui.input label="Projects delivered" wire:model="stat_projects" icon="briefcase" placeholder="e.g. 40+" optional />
                 <x-ui.input label="Clients" wire:model="stat_clients" icon="users" placeholder="e.g. 25" optional />
                 <x-ui.input label="Average uptime" wire:model="stat_uptime" icon="trending-up" placeholder="e.g. 99.9%" optional />
-                <x-ui.translations id="tr-highlights" class="md:col-span-2">
-                    <x-ui.input label="Availability" wire:model="translations.availability" icon="calendar" optional />
-                </x-ui.translations>
             </div>
         </x-ui.card>
 

@@ -8,6 +8,6 @@ class ExampleTest extends TestCase
 {
     public function test_guests_are_redirected_to_login(): void
     {
-        $this->get('/admin')->assertRedirect(route('login'));
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
     }
 }

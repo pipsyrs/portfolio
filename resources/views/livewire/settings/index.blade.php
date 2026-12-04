@@ -16,9 +16,6 @@
                         <x-ui.input label="Site name" wire:model="site_name" />
                         <x-ui.select label="Default language" wire:model="default_language" :options="$languages" />
                         <x-ui.input label="Tagline" wire:model="tagline" class="md:col-span-2" placeholder="Web apps built to scale." optional />
-                        <x-ui.translations id="tr-general" class="md:col-span-2">
-                            <x-ui.input label="Tagline" wire:model="translations.tagline" optional />
-                        </x-ui.translations>
                         <x-ui.dropzone label="Logo" wire:model="logo" :preview="$previews['logo']" :remove="$previews['logo'] ? 'removeUpload(\'logo\')' : null" hint="Square PNG, JPG or WebP · max 1 MB" optional />
                         <x-ui.dropzone label="Favicon" wire:model="favicon" accept="image/png" :preview="$previews['favicon']" :remove="$previews['favicon'] ? 'removeUpload(\'favicon\')' : null" hint="PNG · up to 512×512 · max 512 KB" optional />
                     </div>
@@ -28,10 +25,6 @@
                     <div class="space-y-5">
                         <x-ui.input label="Meta title" wire:model.live.debounce.300ms="meta_title" maxlength="60" hint="{{ mb_strlen($meta_title) }}/60 · shown as the search result title" />
                         <x-ui.textarea label="Meta description" wire:model.live.debounce.300ms="meta_description" :max="160" rows="3" />
-                        <x-ui.translations id="tr-seo">
-                            <x-ui.input label="Meta title" wire:model="translations.meta_title" maxlength="60" optional />
-                            <x-ui.textarea label="Meta description" wire:model="translations.meta_description" :max="160" rows="3" optional />
-                        </x-ui.translations>
                         <div class="rounded-card border border-line p-4">
                             <p class="text-caption">Search preview</p>
                             <p class="mt-2 truncate text-[16px] leading-6 text-accent">{{ $meta_title ?: $site_name }}</p>

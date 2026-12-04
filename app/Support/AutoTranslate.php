@@ -10,7 +10,7 @@ use Throwable;
 
 /**
  * Fills the secondary-language copy of content with DeepL after it is saved in the default
- * language. A translation typed by hand in the same save is never replaced.
+ * language. Translations are never edited by hand: they always follow the default-language text.
  */
 final class AutoTranslate
 {
@@ -22,21 +22,27 @@ final class AutoTranslate
     }
 
     /**
-     * Fields to (re)translate after a save: filled in the default language and either without a
-     * translation, or changed in the default language while their translation was left as it was.
+     * Fields filled in the default language that have no translation yet.
      *
      * @param  array<string, mixed>  $base  default-language values of the translatable fields
-     * @param  list<string>  $changed  fields whose default-language value changed in this save
-     * @param  array<string, mixed>  $before  secondary-language values before the save
-     * @param  array<string, mixed>  $after  secondary-language values after the save
+     * @param  array<string, mixed>  $translated  secondary-language values
      * @return list<string>
      */
-    public static function pending(array $base, array $changed, array $before, array $after): array
+    public static function pending(array $base, array $translated): array
     {
-        return array_keys(array_filter($base, fn ($value, $field) => filled($value) && (
-            blank($after[$field] ?? null)
-            || (in_array($field, $changed, true) && (string) ($before[$field] ?? '') === (string) $after[$field])
-        ), ARRAY_FILTER_USE_BOTH));
+        return array_keys(array_filter($base, fn ($value, $field) => filled($value) && blank($translated[$field] ?? null), ARRAY_FILTER_USE_BOTH));
+    }
+
+    /**
+     * Removes $fields from every language, so changed text is never shown with an outdated translation.
+     *
+     * @param  array<string, array<string, string>>  $translations
+     * @param  list<string>  $fields
+     * @return array<string, array<string, string>>
+     */
+    public static function forget(array $translations, array $fields): array
+    {
+        return array_filter(array_map(fn ($values) => array_diff_key((array) $values, array_flip($fields)), $translations));
     }
 
     /** Translates $fields once the response has been sent, so saving stays fast. */

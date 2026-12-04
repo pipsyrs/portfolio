@@ -244,7 +244,7 @@ class ContentManagementTest extends TestCase
 
         $this->assertSame('#0891B2', Setting::get('accent_color'));
         $this->assertSame('G-ABC123XYZ', Setting::get('ga_id'));
-        $this->get('/admin')->assertSee('--accent', false);
+        $this->get(route('dashboard'))->assertSee('--accent', false);
     }
 
     public function test_settings_tab_from_query_is_whitelisted(): void

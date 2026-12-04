@@ -6,12 +6,6 @@
             <x-ui.input label="Slug" wire:model.blur="form.slug" icon="link" hint="Used in the URL: /projects/{{ $form->slug ?: 'your-slug' }}" />
             <x-ui.textarea label="Short summary" wire:model="form.summary" :max="200" rows="2" placeholder="One sentence about the impact" optional />
             <x-ui.rich-editor label="Description" wire:model="form.description" placeholder="Describe the problem, your approach and the results…" />
-            <x-ui.translations prefix="form.translations">
-                <x-ui.input label="Title" wire:model="form.translations.title" optional />
-                <x-ui.textarea label="Short summary" wire:model="form.translations.summary" :max="200" rows="2" optional />
-                <x-ui.input label="Your role" wire:model="form.translations.role" optional />
-                <x-ui.rich-editor label="Description" wire:model="form.translations.description" optional />
-            </x-ui.translations>
         </div>
     </x-ui.card>
 

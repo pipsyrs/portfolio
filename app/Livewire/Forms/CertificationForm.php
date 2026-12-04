@@ -3,7 +3,6 @@
 namespace App\Livewire\Forms;
 
 use App\Models\Certification;
-use App\Support\Locales;
 use App\Support\Uploads;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -34,12 +33,9 @@ class CertificationForm extends RecordForm
     /** @var TemporaryUploadedFile|null */
     public $file = null;
 
-    /** @var array<string, string> */
-    public array $translations = [];
-
     protected function rules(): array
     {
-        $rules = [
+        return [
             'name' => ['required', 'string', 'max:150'],
             'issuer' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:5000'],
@@ -51,8 +47,6 @@ class CertificationForm extends RecordForm
             'credential_url' => ['nullable', 'url:https,http', 'max:255'],
             'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
         ];
-
-        return $rules + Certification::translationRules($rules);
     }
 
     protected function validationAttributes(): array
@@ -73,7 +67,6 @@ class CertificationForm extends RecordForm
             'no_expiry' => $record->expiry_date === null,
             'credential_id' => (string) $record->credential_id,
             'credential_url' => (string) $record->credential_url,
-            'translations' => $record->translationValues(Locales::secondary()),
         ];
     }
 
@@ -85,8 +78,7 @@ class CertificationForm extends RecordForm
         $data['skills'] = self::skillList($data['skills'] ?? '') ?: null;
 
         $certification = $this->record ?? new Certification;
-        $certification->fill(Arr::except($data, ['file', 'no_expiry', 'translations']))
-            ->setTranslation(Locales::secondary(), $data['translations'] ?? []);
+        $certification->fill(Arr::except($data, ['file', 'no_expiry']));
 
         if ($this->file) {
             $stored = str_starts_with((string) $this->file->getMimeType(), 'image/')
