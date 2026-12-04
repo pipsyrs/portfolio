@@ -139,12 +139,14 @@
 
     {{-- ───────── Tech marquee ───────── --}}
     @if (count($content['techStacks']) >= 4)
-        <div class="marquee overflow-hidden border-y border-line py-5" aria-hidden="true">
+        <div class="marquee overflow-hidden border-y border-line py-5" data-marquee aria-hidden="true">
             <div class="marquee-track">
                 @foreach ([0, 1] as $copy)
-                    @foreach ($content['techStacks'] as $tech)
-                        @include('landing.partials.tech-chip', ['tech' => $tech])
-                    @endforeach
+                    <div class="marquee-group" data-marquee-group>
+                        @foreach ($content['techStacks'] as $tech)
+                            @include('landing.partials.tech-chip', ['tech' => $tech])
+                        @endforeach
+                    </div>
                 @endforeach
             </div>
         </div>

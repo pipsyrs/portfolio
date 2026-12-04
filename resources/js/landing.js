@@ -88,6 +88,7 @@ async function switchPage(url, { push = true, focusLocale = null } = {}) {
     const scroll = window.scrollY
 
     const swap = () => {
+        const marqueeAt = marqueeOffset()
         root.lang = next.documentElement.lang
         document.title = next.title
         $$('[data-head]', document.head).forEach((el) => el.remove())
@@ -100,7 +101,7 @@ async function switchPage(url, { push = true, focusLocale = null } = {}) {
 
         if (push) history.pushState({ landing: true }, '', page.url + location.hash)
         currentPath = location.pathname
-        initPage()
+        initPage(marqueeAt)
         window.scrollTo(0, scroll)
 
         if (focusLocale) $(`[data-locale-group="${focusLocale.group}"] [hreflang="${focusLocale.lang}"]`)?.focus({ preventScroll: true })
@@ -170,6 +171,48 @@ document.addEventListener('pointerout', (event) => {
     card.style.removeProperty('--ry')
 }, { passive: true })
 
+/* ───────── Tech marquee ───────── */
+
+const MARQUEE_SPEED = 20 // px per second
+
+const marqueeAnimation = () => $('[data-marquee] .marquee-track')?.getAnimations()[0]
+
+/** How far (ms) into its current loop the marquee is, so a page swap can resume it there. */
+function marqueeOffset() {
+    const animation = marqueeAnimation()
+    if (animation?.currentTime == null) return undefined
+    return animation.currentTime % animation.effect.getComputedTiming().duration
+}
+
+/**
+ * Repeats the chips until each group is at least as wide as the strip, so the loop never shows
+ * an empty gap on wide screens, and keeps the speed constant whatever the track length.
+ */
+function fitMarquee(offset = marqueeOffset()) {
+    const marquee = $('[data-marquee]')
+    const [first, second] = marquee ? $$('[data-marquee-group]', marquee) : []
+    if (!second) return
+
+    first.dataset.size ??= String(first.children.length)
+    const set = [...first.children].slice(0, Number(first.dataset.size))
+    const count = first.children.length
+    for (let i = 0; set.length && i < 50 && first.offsetWidth < marquee.clientWidth; i++) {
+        first.append(...set.map((chip) => chip.cloneNode(true)))
+    }
+    if (first.children.length !== count) second.replaceChildren(...[...first.children].map((chip) => chip.cloneNode(true)))
+
+    const duration = Math.max(first.offsetWidth / MARQUEE_SPEED, 1) * 1000
+    first.parentElement.style.animationDuration = `${duration}ms`
+    const animation = marqueeAnimation()
+    if (animation && offset != null) animation.currentTime = offset % duration
+}
+
+let marqueeFrame = 0
+window.addEventListener('resize', () => {
+    marqueeFrame ||= requestAnimationFrame(() => { marqueeFrame = 0; fitMarquee() })
+}, { passive: true })
+document.fonts?.ready.then(() => fitMarquee())
+
 /* ───────── Per-page setup (runs again after a language swap) ───────── */
 
 let observers = []
@@ -178,11 +221,13 @@ function updateHeader() {
     $('[data-header]')?.toggleAttribute('data-scrolled', window.scrollY > 12)
 }
 
-function initPage() {
+/** @param {number} [marqueeAt] loop offset (ms) the marquee resumes from after a page swap */
+function initPage(marqueeAt) {
     observers.forEach((observer) => observer.disconnect())
     observers = []
     updateHeader()
     syncThemeToggles()
+    fitMarquee(marqueeAt)
 
     const revealed = $$('.reveal:not(.is-visible)')
     if (!('IntersectionObserver' in window)) {

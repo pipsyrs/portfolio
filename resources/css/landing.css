@@ -222,9 +222,10 @@
     .terminal .s { color: var(--code-string); }
     .terminal .c { color: var(--fg-3); }
 
-    /* Infinite tech marquee; duplicated track so the loop is seamless. */
+    /* Infinite tech marquee: two identical groups, each at least as wide as the strip (landing.js). */
     .marquee { mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); }
     .marquee-track { display: flex; gap: .75rem; width: max-content; animation: marquee 40s linear infinite; }
+    .marquee-group { display: flex; flex-shrink: 0; gap: .75rem; }
     .marquee:hover .marquee-track { animation-play-state: paused; }
 
     .timeline { position: relative; }
