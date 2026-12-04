@@ -2,19 +2,15 @@
 
 namespace App\Livewire\Services;
 
-use App\Livewire\Concerns\WithCrudModal;
-use App\Livewire\Forms\ServiceForm;
+use App\Livewire\Concerns\WithConfirmDelete;
 use App\Models\Service;
-use App\Support\Options;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Title('Services')]
 class Index extends Component
 {
-    use WithCrudModal;
-
-    public ServiceForm $form;
+    use WithConfirmDelete;
 
     protected function model(): string
     {
@@ -37,7 +33,6 @@ class Index extends Component
     {
         return view('livewire.services.index', [
             'services' => Service::query()->orderBy('sort_order')->orderBy('id')->get(),
-            'icons' => Options::icons(),
         ]);
     }
 }

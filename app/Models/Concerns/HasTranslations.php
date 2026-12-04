@@ -2,14 +2,36 @@
 
 namespace App\Models\Concerns;
 
+use App\Support\AutoTranslate;
 use App\Support\Locales;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Per-language copies of the fields in the model's TRANSLATABLE constant, stored in a
  * `translations` JSON column as {locale: {field: value}}. Base columns hold the default language.
+ * With DeepL configured, missing or outdated translations are filled after each save.
  */
 trait HasTranslations
 {
+    protected static function bootHasTranslations(): void
+    {
+        static::saved(function (Model $model) {
+            if (! AutoTranslate::enabled()) {
+                return;
+            }
+            $locale = Locales::secondary();
+            $fields = AutoTranslate::pending(
+                $model->only($model::TRANSLATABLE),
+                array_keys($model->getChanges()),
+                $model->getOriginal('translations')[$locale] ?? [],
+                $model->translations[$locale] ?? [],
+            );
+            if ($fields) {
+                AutoTranslate::later(fn () => AutoTranslate::model($model, $fields));
+            }
+        });
+    }
+
     public function initializeHasTranslations(): void
     {
         $this->mergeCasts(['translations' => 'array']);

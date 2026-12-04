@@ -43,9 +43,4 @@ class InfraToolForm extends RecordForm
 
         return $tool;
     }
-
-    public function deleteFiles(Model $record): void
-    {
-        Uploads::delete($record->logo_path);
-    }
 }

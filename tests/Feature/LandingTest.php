@@ -4,16 +4,18 @@ namespace Tests\Feature;
 
 use App\Livewire\Forms\CareerForm;
 use App\Livewire\Profile\Edit as ProfileEdit;
-use App\Livewire\Services\Index as Services;
+use App\Livewire\Services\Edit as ServiceEdit;
 use App\Livewire\Settings\Index as Settings;
 use App\Models\Career;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\PortfolioContent;
 use Database\Seeders\LandingFieldsSeeder;
 use Database\Seeders\PortfolioContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -40,7 +42,8 @@ class LandingTest extends TestCase
             ->assertSee('hreflang="id" href="'.url('/id').'"', false)
             ->assertSee('application/ld+json', false)
             ->assertSee('id="work"', false)
-            ->assertSee('Designed and built Laravel + MySQL web apps');
+            ->assertSee('Designed and built Laravel')
+            ->assertSee('<li><p>Designed and built Laravel', false);
     }
 
     public function test_theme_and_language_switch_hooks_are_rendered(): void
@@ -79,19 +82,22 @@ class LandingTest extends TestCase
         $this->get('/projects/secret-draft')->assertNotFound();
     }
 
-    public function test_project_page_renders_sanitized_markdown(): void
+    public function test_project_page_renders_sanitized_rich_text(): void
     {
         $this->seedContent();
-        Project::query()->where('slug', 'kopi-sawah')->first()
-            ->update(['description' => "## Hi\n\n<script>alert(1)</script>[x](javascript:alert(1))"]);
+        // Written straight to the database, bypassing the model: rendering must still sanitise.
+        DB::table('projects')->where('slug', 'kopi-sawah')->update(['description' => '<h2>Hi</h2><script>alert(1)</script>'
+            .'<p onclick="alert(1)" style="color:red"><a href="javascript:alert(1)">x</a><img src=x onerror=alert(1)><iframe src="https://evil.test"></iframe></p>']);
+        PortfolioContent::flush();
 
         $body = $this->get('/projects/kopi-sawah')->assertOk()
             ->assertSee('<h2>Hi</h2>', false)
             ->assertSee('"@type":"CreativeWork"', false)
             ->getContent();
 
-        $this->assertStringNotContainsString('<script>alert(1)', $body);
-        $this->assertStringNotContainsString('javascript:alert', $body);
+        foreach (['<script>alert(1)', 'javascript:alert', 'onerror', 'onclick', '<iframe', 'color:red'] as $payload) {
+            $this->assertStringNotContainsString($payload, $body);
+        }
         $this->get('/projects/..%2F..%2Fetc')->assertNotFound();
         $this->get('/projects/unknown')->assertNotFound();
     }
@@ -147,6 +153,17 @@ class LandingTest extends TestCase
         $this->get('/id')->assertSee('Sekarang')->assertSee(__($current->employment_type->label(), [], 'id'));
     }
 
+    public function test_hero_terminal_and_locations_are_localised(): void
+    {
+        $this->seedContent();
+        Career::query()->first()->fill(['location' => 'Remote'])->setTranslation('id', ['location' => 'Jarak jauh'])->save();
+
+        $key = fn (string $name) => '<span class="k">"'.$name.'"</span>';
+        $this->get('/')->assertSee($key('experience'), false)->assertSee('+ yrs')->assertSee('Remote');
+        $this->get('/id')->assertSee($key('pengalaman'), false)->assertDontSee($key('experience'), false)
+            ->assertSee('+ thn')->assertDontSee('+ yrs')->assertSee('Jarak jauh')->assertDontSee('Remote');
+    }
+
     public function test_content_cache_is_flushed_on_change(): void
     {
         $this->seedContent();
@@ -177,7 +194,7 @@ class LandingTest extends TestCase
         $this->actingAs(User::factory()->create());
         $service = Service::query()->first();
 
-        Livewire::test(Services::class)->call('edit', $service->id)
+        Livewire::test(ServiceEdit::class, ['service' => $service])
             ->set('form.translations.title', str_repeat('x', 81))->call('save')->assertHasErrors('form.translations.title')
             ->set('form.translations.title', 'Judul')->set('form.translations.short_description', 'Ringkas')->call('save')->assertHasNoErrors();
 
@@ -186,7 +203,7 @@ class LandingTest extends TestCase
         $this->assertSame('Judul', $service->translate('title', 'id'));
         $this->assertNotSame('Judul', $service->translate('title', 'en'));
 
-        Livewire::test(Services::class)->call('edit', $service->id)
+        Livewire::test(ServiceEdit::class, ['service' => $service])
             ->assertSet('form.translations.title', 'Judul')
             ->set('form.translations.title', '')->set('form.translations.short_description', '')->call('save')->assertHasNoErrors();
         $this->assertNull($service->fresh()->translations);

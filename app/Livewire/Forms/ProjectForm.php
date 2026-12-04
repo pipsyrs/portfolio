@@ -63,7 +63,7 @@ class ProjectForm extends RecordForm
             'slug' => ['required', 'string', 'max:140', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
                 Rule::unique('projects', 'slug')->ignore($this->record?->getKey())],
             'summary' => ['nullable', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:20000'],
+            'description' => ['nullable', 'string', 'max:60000'],
             'status' => ['required', Rule::enum(ProjectStatus::class)],
             'is_featured' => ['boolean'],
             'category' => ['required', Rule::enum(ProjectCategory::class)],
@@ -146,12 +146,5 @@ class ProjectForm extends RecordForm
 
             return $project;
         });
-    }
-
-    public function deleteFiles(Model $record): void
-    {
-        /** @var Project $record */
-        Uploads::delete($record->thumbnail_path);
-        $record->images->each(fn ($image) => Uploads::delete($image->path));
     }
 }

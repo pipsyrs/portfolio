@@ -124,7 +124,7 @@
                 <div class="space-y-2">
                     @foreach ([
                         ['Add Project', 'folder', route('projects.create')],
-                        ['Add Certification', 'award', route('certifications', ['new' => 1])],
+                        ['Add Certification', 'award', route('certifications.create')],
                         ['Edit Profile', 'user', route('profile')],
                     ] as [$label, $icon, $href])
                         <a href="{{ $href }}" wire:navigate class="flex items-center gap-3 rounded-control border border-line px-3 py-2.5 transition-colors hover:bg-surface-muted">

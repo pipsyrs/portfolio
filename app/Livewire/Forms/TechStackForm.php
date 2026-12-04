@@ -51,9 +51,4 @@ class TechStackForm extends RecordForm
 
         return $tech;
     }
-
-    public function deleteFiles(Model $record): void
-    {
-        Uploads::delete($record->logo_path);
-    }
 }

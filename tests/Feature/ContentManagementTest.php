@@ -3,25 +3,30 @@
 namespace Tests\Feature;
 
 use App\Livewire\Account\Index as Account;
+use App\Livewire\Careers\Edit as CareerEdit;
 use App\Livewire\Careers\Index as Careers;
-use App\Livewire\Certifications\Index as Certifications;
+use App\Livewire\Certifications\Edit as CertificationEdit;
 use App\Livewire\GlobalSearch;
-use App\Livewire\MasterData\TechStacks;
+use App\Livewire\MasterData\EditTechStack;
 use App\Livewire\Profile\Edit as ProfileEdit;
 use App\Livewire\Projects\Edit as ProjectEdit;
 use App\Livewire\Projects\Index as Projects;
+use App\Livewire\Services\Edit as ServiceEdit;
 use App\Livewire\Services\Index as Services;
 use App\Livewire\Settings\Index as Settings;
 use App\Models\Activity;
 use App\Models\Career;
 use App\Models\Certification;
+use App\Models\InfraTool;
 use App\Models\Profile;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Models\Specialist;
 use App\Models\TechStack;
 use App\Models\User;
 use App\Support\Totp;
+use Database\Seeders\PortfolioContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -49,28 +54,75 @@ class ContentManagementTest extends TestCase
     {
         $tech = TechStack::query()->create(['name' => 'Laravel', 'type' => 'framework', 'color' => '#FF2D20']);
 
-        Livewire::test(Careers::class)
-            ->call('create')->assertSet('showForm', true)
+        Livewire::test(CareerEdit::class)
+            ->assertSet('form.record', null)
             ->call('save')->assertHasErrors(['form.company', 'form.position', 'form.start_date'])
             ->set('form.company', 'Acme')->set('form.position', 'Engineer')
             ->set('form.employment_type', 'full_time')->set('form.start_date', '2024-01-01')
             ->set('form.end_date', '2023-01-01')
             ->call('save')->assertHasErrors('form.end_date')
             ->set('form.is_current', true)->set('form.tech_stack_ids', [$tech->id])
-            ->call('save')->assertHasNoErrors()->assertSet('showForm', false)->assertDispatched('toast');
+            ->call('save')->assertHasNoErrors();
 
         $career = Career::query()->sole();
         $this->assertNull($career->end_date);
         $this->assertSame([$tech->id], $career->techStacks->pluck('id')->all());
         $this->assertSame('created', Activity::query()->latest('id')->value('event'));
 
-        Livewire::test(Careers::class)->call('confirmDelete', $career->id)->call('delete');
+        Livewire::test(CareerEdit::class, ['career' => $career])
+            ->assertSet('form.position', 'Engineer')->set('form.position', 'Lead')
+            ->call('save')->assertHasNoErrors()->assertRedirect(route('careers.edit', $career));
+        $this->assertSame('Lead', $career->fresh()->position);
+
+        Livewire::test(Careers::class)->call('confirmDelete', $career->id)->call('delete')->assertDispatched('toast');
         $this->assertModelMissing($career);
+    }
+
+    public function test_new_record_redirects_to_its_edit_page_and_can_be_deleted_there(): void
+    {
+        Livewire::test(CareerEdit::class)
+            ->set('form.company', 'Acme')->set('form.position', 'Engineer')
+            ->set('form.start_date', '2024-01-01')->set('form.is_current', true)
+            ->call('save')->assertRedirect(route('careers.edit', Career::query()->sole()));
+
+        $career = Career::query()->sole();
+        Livewire::test(CareerEdit::class, ['career' => $career])->call('delete')->assertRedirect(route('careers'));
+        $this->assertModelMissing($career);
+    }
+
+    public function test_every_create_and_edit_page_renders_the_same_layout(): void
+    {
+        $this->seed(PortfolioContentSeeder::class);
+        $records = [
+            'projects' => Project::query()->first(), 'careers' => Career::query()->first(), 'services' => Service::query()->first(),
+            'certifications' => Certification::query()->first(), 'master.tech' => TechStack::query()->first(),
+            'master.infra' => InfraTool::query()->first(), 'master.specialists' => Specialist::query()->first(),
+        ];
+
+        foreach ($records as $route => $record) {
+            $this->assertNotNull($record, $route);
+            $this->get(route($route.'.create'))->assertOk()->assertSee('wire:submit="save"', false)->assertDontSee('Delete this ');
+            $this->get(route($route.'.edit', $record))->assertOk()->assertSee('Last updated')->assertSee('Delete this ');
+        }
+    }
+
+    public function test_deleting_a_record_removes_its_uploads(): void
+    {
+        $logo = UploadedFile::fake()->image('l.png')->store('logos', 'public');
+        $file = UploadedFile::fake()->create('c.pdf', 10, 'application/pdf')->store('certifications', 'public');
+        $tech = TechStack::query()->create(['name' => 'Go', 'type' => 'language', 'logo_path' => $logo]);
+        $cert = Certification::query()->create(['name' => 'X', 'issuer' => 'Y', 'issue_date' => '2024-01-01', 'file_path' => $file]);
+
+        $tech->delete();
+        $cert->delete();
+
+        Storage::disk('public')->assertMissing($logo);
+        Storage::disk('public')->assertMissing($file);
     }
 
     public function test_career_rejects_unknown_tech_stack_ids(): void
     {
-        Livewire::test(Careers::class)->call('create')
+        Livewire::test(CareerEdit::class)
             ->set('form.company', 'Acme')->set('form.position', 'Engineer')
             ->set('form.employment_type', 'full_time')->set('form.start_date', '2024-01-01')->set('form.is_current', true)
             ->set('form.tech_stack_ids', [999])
@@ -85,14 +137,14 @@ class ContentManagementTest extends TestCase
 
     public function test_service_toggle_and_icon_whitelist(): void
     {
-        $component = Livewire::test(Services::class)->call('create')
+        Livewire::test(ServiceEdit::class)
             ->set('form.title', 'APIs')->set('form.short_description', 'Fast APIs')->set('form.icon', 'not-an-icon')
             ->call('save')->assertHasErrors('form.icon')
             ->set('form.icon', 'database')->call('save')->assertHasNoErrors();
 
         $service = Service::query()->sole();
         $this->assertTrue($service->is_active);
-        $component->call('toggleActive', $service->id);
+        Livewire::test(Services::class)->call('toggleActive', $service->id);
         $this->assertFalse($service->fresh()->is_active);
     }
 
@@ -101,7 +153,7 @@ class ContentManagementTest extends TestCase
         Livewire::test(ProjectEdit::class)
             ->set('form.title', 'My New App')->assertSet('form.slug', 'my-new-app')
             ->set('form.category', 'web_app')->set('form.status', 'published')
-            ->set('form.description', "Hello <script>alert(1)</script>\n\n[x](javascript:alert(1))")
+            ->set('form.description', '<p>Hello <strong>world</strong></p><script>alert(1)</script><p><a href="javascript:alert(1)">x</a></p>')
             ->set('form.live_url', 'javascript:alert(1)')
             ->call('save')->assertHasErrors('form.live_url')
             ->set('form.live_url', 'https://example.com')
@@ -114,7 +166,8 @@ class ContentManagementTest extends TestCase
         $this->assertStringEndsWith('.webp', $project->thumbnail_path);
         Storage::disk('public')->assertExists($project->thumbnail_path);
 
-        $html = $project->descriptionHtml();
+        $html = $project->description;
+        $this->assertStringContainsString('<strong>world</strong>', $html);
         $this->assertStringNotContainsString('<script', $html);
         $this->assertStringNotContainsString('javascript:', $html);
 
@@ -149,7 +202,7 @@ class ContentManagementTest extends TestCase
 
     public function test_certification_expiry_rules(): void
     {
-        Livewire::test(Certifications::class)->call('create')
+        Livewire::test(CertificationEdit::class)
             ->set('form.name', 'AWS SAA')->set('form.issuer', 'AWS')
             ->set('form.issue_date', '2024-01-01')->set('form.expiry_date', '2023-01-01')
             ->call('save')->assertHasErrors('form.expiry_date')
@@ -162,7 +215,7 @@ class ContentManagementTest extends TestCase
     {
         TechStack::query()->create(['name' => 'PHP', 'type' => 'language', 'color' => '#777BB4']);
 
-        Livewire::test(TechStacks::class)->call('create')
+        Livewire::test(EditTechStack::class)
             ->set('form.name', 'PHP')->set('form.type', 'language')->set('form.color', 'red;}')
             ->call('save')->assertHasErrors(['form.name', 'form.color']);
     }

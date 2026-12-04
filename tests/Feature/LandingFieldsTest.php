@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Certifications\Index as Certifications;
+use App\Livewire\Certifications\Edit as CertificationEdit;
 use App\Livewire\Profile\Edit as ProfileEdit;
 use App\Livewire\Projects\Edit as ProjectEdit;
 use App\Models\Certification;
@@ -58,7 +58,7 @@ class LandingFieldsTest extends TestCase
 
     public function test_certification_description_and_skills(): void
     {
-        Livewire::test(Certifications::class)->call('create')
+        Livewire::test(CertificationEdit::class)
             ->set('form.name', 'AWS SAA')->set('form.issuer', 'AWS')->set('form.issue_date', '2024-01-01')->set('form.no_expiry', true)
             ->set('form.description', 'Cloud architecture.')
             ->set('form.skills', ' EC2,  S3 ,, ec2, IAM   roles ')
@@ -68,7 +68,7 @@ class LandingFieldsTest extends TestCase
         $this->assertSame('Cloud architecture.', $cert->description);
         $this->assertSame(['EC2', 'S3', 'IAM roles'], $cert->skills);
 
-        Livewire::test(Certifications::class)->call('edit', $cert->id)
+        Livewire::test(CertificationEdit::class, ['certification' => $cert])
             ->assertSet('form.skills', 'EC2, S3, IAM roles')
             ->set('form.skills', '')->set('form.description', '')->call('save')->assertHasNoErrors();
         $this->assertNull($cert->fresh()->skills);

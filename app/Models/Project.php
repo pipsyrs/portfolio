@@ -5,19 +5,23 @@ namespace App\Models;
 use App\Enums\ProjectCategory;
 use App\Enums\ProjectStatus;
 use App\Models\Concerns\FlushesPortfolioCache;
+use App\Models\Concerns\HasRichText;
 use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\LogsActivity;
+use App\Models\Concerns\OwnsUploads;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
 
 class Project extends Model
 {
-    use FlushesPortfolioCache, HasTranslations, LogsActivity;
+    use FlushesPortfolioCache, HasRichText, HasTranslations, LogsActivity, OwnsUploads;
 
     public const TRANSLATABLE = ['title', 'summary', 'description', 'role'];
+
+    /** Editor HTML, sanitised on save (HasRichText). */
+    public const RICH_TEXT = ['description'];
 
     protected $fillable = [
         'title', 'slug', 'summary', 'description', 'status', 'is_featured', 'thumbnail_path',
@@ -57,17 +61,9 @@ class Project extends Model
             ->orWhere('client', 'like', '%'.addcslashes($term, '%_\\').'%')));
     }
 
-    /**
-     * Safe HTML from the stored Markdown: raw HTML is stripped and unsafe links are dropped.
-     * Without a locale the base (default-language) description is used.
-     */
-    public function descriptionHtml(?string $locale = null): string
+    /** @return array<int, string|null> */
+    public function uploadPaths(): array
     {
-        $markdown = $locale ? $this->translate('description', $locale) : $this->description;
-
-        return Str::markdown((string) $markdown, [
-            'html_input' => 'strip',
-            'allow_unsafe_links' => false,
-        ]);
+        return [$this->thumbnail_path, ...$this->images()->pluck('path')->all()];
     }
 }

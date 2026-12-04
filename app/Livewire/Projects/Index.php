@@ -4,9 +4,8 @@ namespace App\Livewire\Projects;
 
 use App\Enums\ProjectCategory;
 use App\Enums\ProjectStatus;
+use App\Livewire\Concerns\WithConfirmDelete;
 use App\Models\Project;
-use App\Support\Uploads;
-use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -15,7 +14,7 @@ use Livewire\WithPagination;
 #[Title('Projects')]
 class Index extends Component
 {
-    use WithPagination;
+    use WithConfirmDelete, WithPagination;
 
     #[Url(except: '')]
     public string $search = '';
@@ -28,11 +27,6 @@ class Index extends Component
 
     #[Url(except: 'table')]
     public string $view = 'table';
-
-    public bool $confirmingDelete = false;
-
-    #[Locked]
-    public ?int $deletingId = null;
 
     public function updated(string $property): void
     {
@@ -53,21 +47,14 @@ class Index extends Component
         $project->update(['is_featured' => ! $project->is_featured]);
     }
 
-    public function confirmDelete(int $id): void
+    protected function model(): string
     {
-        $this->deletingId = $id;
-        $this->confirmingDelete = true;
+        return Project::class;
     }
 
-    public function delete(): void
+    protected function entity(): string
     {
-        $project = Project::query()->with('images')->findOrFail($this->deletingId);
-        Uploads::delete($project->thumbnail_path);
-        $project->images->each(fn ($image) => Uploads::delete($image->path));
-        $project->delete();
-
-        $this->reset('confirmingDelete', 'deletingId');
-        $this->dispatch('toast', message: 'Project deleted');
+        return 'Project';
     }
 
     public function render()

@@ -27,6 +27,15 @@ return [
         'clients' => 'Happy clients',
         'uptime' => 'Average uptime',
     ],
+    'terminal' => [
+        'role' => 'role',
+        'experience' => 'experience',
+        'years' => ':count+ yrs',
+        'stack' => 'stack',
+        'status' => 'status',
+        'open' => 'open_to_work',
+        'building' => 'building',
+    ],
     'about' => [
         'eyebrow' => 'About me',
         'title' => 'The person behind the work',

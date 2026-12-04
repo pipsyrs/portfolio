@@ -4,7 +4,7 @@
     $locale = app()->getLocale();
     $home = \App\Support\Locales::url($locale);
     $pageTitle = $project['title'].' — '.$content['site']['name'];
-    $pageDescription = $project['summary'] ?: Str::limit(strip_tags($project['descriptionHtml']), 160);
+    $pageDescription = $project['summary'] ?: Str::limit(\App\Support\RichText::toText($project['description']), 160);
     $pageImage = $project['thumbnailUrl'];
     $ogType = 'article';
     $meta = array_filter([
@@ -83,10 +83,10 @@
 
         <div class="container-x section grid gap-14 lg:grid-cols-[1fr_300px]">
             <div class="min-w-0">
-                @if (trim(strip_tags($project['descriptionHtml'])) !== '')
+                @if ($project['description'] !== '')
                     <h2 class="sr-only">{{ __('landing.project.overview') }}</h2>
-                    {{-- Sanitised on the server: raw HTML stripped, unsafe links removed (Project::descriptionHtml). --}}
-                    <div class="prose-project reveal">{!! $project['descriptionHtml'] !!}</div>
+                    {{-- Allowlist-sanitised on save and again when cached (App\Support\RichText). --}}
+                    <div class="prose-project reveal">{!! $project['description'] !!}</div>
                 @endif
 
                 @if ($project['gallery'])

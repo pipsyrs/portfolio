@@ -26,13 +26,13 @@ class GlobalSearch extends Component
             ['Projects', 'folder', Project::query()->where('title', 'like', $like)->limit(4)->get(),
                 fn ($p) => [$p->title, $p->category->label(), route('projects.edit', $p)]],
             ['Services', 'layers', Service::query()->where('title', 'like', $like)->limit(3)->get(),
-                fn ($s) => [$s->title, $s->is_active ? 'Active' : 'Inactive', route('services')]],
+                fn ($s) => [$s->title, $s->is_active ? 'Active' : 'Inactive', route('services.edit', $s)]],
             ['Careers', 'briefcase', Career::query()->where(fn ($q) => $q->where('position', 'like', $like)->orWhere('company', 'like', $like))->limit(3)->get(),
-                fn ($c) => [$c->position, $c->company, route('careers', ['search' => $c->company])]],
+                fn ($c) => [$c->position, $c->company, route('careers.edit', $c)]],
             ['Certifications', 'award', Certification::query()->where('name', 'like', $like)->limit(3)->get(),
-                fn ($c) => [$c->name, $c->issuer, route('certifications', ['search' => $c->name])]],
+                fn ($c) => [$c->name, $c->issuer, route('certifications.edit', $c)]],
             ['Tech Stack', 'code', TechStack::query()->where('name', 'like', $like)->limit(3)->get(),
-                fn ($t) => [$t->name, $t->type->label(), route('master.tech', ['search' => $t->name])]],
+                fn ($t) => [$t->name, $t->type->label(), route('master.tech.edit', $t)]],
         ];
 
         $results = [];

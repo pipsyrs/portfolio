@@ -16,7 +16,7 @@ class LandingFieldsSeeder extends Seeder
 {
     private const PROFILE = [
         'availability' => 'Available for freelance · Q1 2027',
-        'about' => "I started building websites for local businesses in Bandung and never stopped. Today I design and ship full-stack products, mostly with Laravel on the backend and Next.js on the frontend.\n\nI care about the parts users never see but always feel: fast pages, clear data models, and servers that stay up under real traffic. I like owning a feature end to end, from the database schema to the deploy pipeline.\n\nWhen I'm not coding, I'm usually tuning a home-lab server or writing notes about what I learned on the last project.",
+        'about' => '<p>I started building websites for local businesses in Bandung and never stopped. Today I design and ship full-stack products, mostly with Laravel on the backend and Next.js on the frontend.</p><p>I care about the parts users never see but always feel: fast pages, clear data models, and servers that stay up under real traffic. I like owning a feature end to end, from the database schema to the deploy pipeline.</p><p>When I\'m not coding, I\'m usually tuning a home-lab server or writing notes about what I learned on the last project.</p>',
         'stat_projects' => '40+',
         'stat_clients' => '25',
         'stat_uptime' => '99.9%',
@@ -34,7 +34,7 @@ class LandingFieldsSeeder extends Seeder
 
     private const CERTIFICATIONS = [
         'Junior Web Developer' => [
-            'description' => 'National competency certification from Indonesia’s Professional Certification Authority (BNSP).',
+            'description' => '<p>National competency certification from Indonesia’s Professional Certification Authority (BNSP).</p>',
             'skills' => ['Structured programming', 'OOP', 'Database design', 'Web app development'],
         ],
     ];

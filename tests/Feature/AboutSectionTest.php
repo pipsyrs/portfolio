@@ -23,13 +23,13 @@ class AboutSectionTest extends TestCase
 
     public function test_about_section_shows_story_paragraphs_facts_and_nav_link(): void
     {
-        Profile::query()->first()->update(['about' => "First paragraph.\n\nSecond <b>paragraph</b>."]);
+        Profile::query()->first()->update(['about' => '<p>First paragraph.</p><p>Second <b>paragraph</b>.</p><script>alert(1)</script>']);
 
         $this->get('/')->assertOk()
             ->assertSee('id="about"', false)
             ->assertSee('href="'.url('/').'#about" class="nav-link"', false)
-            ->assertSee('<p class="whitespace-pre-line">First paragraph.</p>', false)
-            ->assertSee('Second &lt;b&gt;paragraph&lt;/b&gt;.', false)
+            ->assertSee('<p>First paragraph.</p><p>Second <b>paragraph</b>.</p>', false)
+            ->assertDontSee('<script>alert(1)', false)
             ->assertSee('Based in')
             ->assertSee('6+ years');
     }
@@ -65,6 +65,6 @@ class AboutSectionTest extends TestCase
         $this->assertSame('My longer story.', $profile->about);
         $this->assertSame('Cerita panjang saya.', $profile->translate('about', 'id'));
 
-        Livewire::test(ProfileEdit::class)->set('about', str_repeat('a', 3001))->call('save')->assertHasErrors('about');
+        Livewire::test(ProfileEdit::class)->set('about', str_repeat('a', 15001))->call('save')->assertHasErrors('about');
     }
 }

@@ -1,12 +1,12 @@
 <div>
     <x-ui.page-header title="Careers" description="Your work history, shown on the Career section of the site.">
-        <x-ui.button icon="plus" wire:click="create" loading="create">Add Career</x-ui.button>
+        <x-ui.button icon="plus" :href="route('careers.create')" wire:navigate>Add Career</x-ui.button>
     </x-ui.page-header>
 
     <x-ui.card flush>
         @if (! $hasAny)
             <x-ui.empty-state icon="briefcase" title="No careers yet" text="Add the roles you’ve held so visitors can follow your journey.">
-                <x-ui.button icon="plus" wire:click="create">Add Career</x-ui.button>
+                <x-ui.button icon="plus" :href="route('careers.create')" wire:navigate>Add Career</x-ui.button>
             </x-ui.empty-state>
         @else
             <div class="flex items-center justify-between gap-4 px-6 py-4">
@@ -46,7 +46,7 @@
                                 <td class="text-fg-secondary">{{ $career->location ?: '—' }}</td>
                                 <td>
                                     <div class="flex justify-end gap-1">
-                                        <x-ui.button variant="ghost" size="sm" square icon="pencil" wire:click="edit({{ $career->id }})" aria-label="Edit {{ $career->position }}" />
+                                        <x-ui.button variant="ghost" size="sm" square icon="pencil" :href="route('careers.edit', $career)" wire:navigate aria-label="Edit {{ $career->position }}" />
                                         <x-ui.button variant="ghost" size="sm" square icon="trash" wire:click="confirmDelete({{ $career->id }})" aria-label="Delete {{ $career->position }}" />
                                     </div>
                                 </td>
@@ -60,32 +60,6 @@
             {{ $careers->links('components.ui.pagination') }}
         @endif
     </x-ui.card>
-
-    <x-ui.drawer model="showForm" :title="$form->isNew() ? 'Add career' : 'Edit career'" description="Shown in the Career timeline on your site.">
-        <form id="career-form" wire:submit="save" class="space-y-5">
-            <x-ui.input label="Company" wire:model="form.company" placeholder="e.g. LLDIKTI Wilayah IV" />
-            <x-ui.input label="Position" wire:model="form.position" placeholder="e.g. Full-stack Developer" />
-            <div class="grid grid-cols-2 gap-4">
-                <x-ui.select label="Employment type" wire:model="form.employment_type" :options="$typeOptions" />
-                <x-ui.input label="Location" wire:model="form.location" icon="map-pin" placeholder="Remote" optional />
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-                <x-ui.input type="date" label="Start date" wire:model="form.start_date" />
-                <x-ui.input type="date" label="End date" wire:model="form.end_date" x-bind:disabled="$wire.form.is_current" />
-            </div>
-            <x-ui.checkbox label="I currently work here" wire:model="form.is_current" />
-            <x-ui.textarea label="Description" wire:model="form.description" :max="2000" rows="5" placeholder="What you built and the impact it had" optional />
-            <x-ui.multiselect label="Tech stack used" wire:model="form.tech_stack_ids" :options="$techOptions" placeholder="Search tech stack" hint="Managed in Master Data → Tech Stack." />
-            <x-ui.translations prefix="form.translations">
-                <x-ui.input label="Position" wire:model="form.translations.position" optional />
-                <x-ui.textarea label="Description" wire:model="form.translations.description" :max="2000" rows="5" hint="One highlight per line." optional />
-            </x-ui.translations>
-        </form>
-        <x-slot:footer>
-            <x-ui.button variant="secondary" x-on:click="open = false">Cancel</x-ui.button>
-            <x-ui.button type="submit" form="career-form" loading="save">Save career</x-ui.button>
-        </x-slot:footer>
-    </x-ui.drawer>
 
     <x-ui.confirm title="Delete this career?" message="It will be removed from your site. This action cannot be undone." />
 </div>

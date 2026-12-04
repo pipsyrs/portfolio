@@ -74,7 +74,7 @@ class Edit extends Component
             'full_name' => ['required', 'string', 'max:120'],
             'headline' => ['nullable', 'string', 'max:120'],
             'bio' => ['nullable', 'string', 'max:500'],
-            'about' => ['nullable', 'string', 'max:3000'],
+            'about' => ['nullable', 'string', 'max:15000'],
             'location' => ['nullable', 'string', 'max:120'],
             'years_experience' => ['required', 'integer', 'min:0', 'max:60'],
             'availability' => ['nullable', 'string', 'max:120'],

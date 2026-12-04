@@ -42,7 +42,7 @@ class CertificationForm extends RecordForm
         $rules = [
             'name' => ['required', 'string', 'max:150'],
             'issuer' => ['required', 'string', 'max:120'],
-            'description' => ['nullable', 'string', 'max:500'],
+            'description' => ['nullable', 'string', 'max:5000'],
             'skills' => ['nullable', 'string', 'max:500'],
             'issue_date' => ['required', 'date', 'before_or_equal:today'],
             'expiry_date' => [Rule::excludeIf($this->no_expiry), 'required', 'date', 'after:issue_date'],
@@ -98,11 +98,6 @@ class CertificationForm extends RecordForm
         $certification->save();
 
         return $certification;
-    }
-
-    public function deleteFiles(Model $record): void
-    {
-        Uploads::delete($record->file_path);
     }
 
     /** "OOP, Database design" → ["OOP", "Database design"] (unique, at most 12 × 60 chars). */

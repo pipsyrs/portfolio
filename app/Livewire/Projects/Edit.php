@@ -5,28 +5,31 @@ namespace App\Livewire\Projects;
 use App\Enums\ProjectCategory;
 use App\Enums\ProjectStatus;
 use App\Livewire\Forms\ProjectForm;
+use App\Livewire\RecordPage;
 use App\Models\Project;
 use App\Models\ProjectImage;
 use App\Support\Options;
 use App\Support\Uploads;
 use Illuminate\Support\Str;
-use Livewire\Component;
-use Livewire\WithFileUploads;
 
-class Edit extends Component
+class Edit extends RecordPage
 {
-    use WithFileUploads;
+    protected const ENTITY = 'Project';
+
+    protected const TITLE_ATTRIBUTE = 'title';
+
+    protected const INDEX_ROUTE = 'projects.index';
+
+    protected const EDIT_ROUTE = 'projects.edit';
 
     public ProjectForm $form;
 
     /** Once the slug is edited by hand it no longer follows the title. */
     public bool $slugTouched = false;
 
-    public bool $confirmingDelete = false;
-
     public function mount(?Project $project = null): void
     {
-        $this->form->load($project?->exists ? $project : null);
+        $this->open($project);
         $this->slugTouched = $project?->exists ?? false;
     }
 
@@ -52,18 +55,6 @@ class Edit extends Component
     {
         $this->form->validateOnly('gallery');
         $this->form->validateOnly('gallery.*');
-    }
-
-    public function save(?string $status = null): void
-    {
-        if ($status !== null && ProjectStatus::tryFrom($status)) {
-            $this->form->status = $status;
-        }
-        $isNew = $this->form->isNew();
-        $project = $this->form->save();
-
-        session()->flash('toast', ['message' => $isNew ? 'Project created' : 'Project updated', 'type' => 'success']);
-        $this->redirectRoute('projects.edit', $project, navigate: true);
     }
 
     public function removeThumbnail(): void
@@ -93,30 +84,17 @@ class Edit extends Component
         $image->delete();
     }
 
-    public function delete(): void
-    {
-        $project = $this->form->record;
-        abort_unless($project, 404);
-        $this->form->deleteFiles($project->load('images'));
-        $project->delete();
-
-        session()->flash('toast', ['message' => 'Project deleted', 'type' => 'success']);
-        $this->redirectRoute('projects.index', navigate: true);
-    }
-
     public function render()
     {
         $project = $this->form->record;
 
-        return view('livewire.projects.edit', [
-            'project' => $project,
+        return $this->page('livewire.projects.edit', [
             'images' => $project?->images()->get() ?? collect(),
-            'descriptionHtml' => (new Project(['description' => $this->form->description]))->descriptionHtml(),
             'categoryOptions' => ProjectCategory::options(),
             'statusOptions' => ProjectStatus::options(),
             'techOptions' => Options::techStacks(),
             'infraOptions' => Options::infraTools(),
-            'thumbnailPreview' => $this->form->thumbnail?->isPreviewable() ? $this->form->thumbnail->temporaryUrl() : Uploads::url($project?->thumbnail_path),
-        ])->title($project ? 'Edit '.$project->title : 'New project');
+            'thumbnailPreview' => $this->preview($this->form->thumbnail, $project?->thumbnail_path),
+        ]);
     }
 }

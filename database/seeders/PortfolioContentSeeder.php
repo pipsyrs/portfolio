@@ -11,6 +11,7 @@ use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Specialist;
 use App\Models\TechStack;
+use App\Support\RichText;
 use Illuminate\Database\Seeder;
 
 /** Initial content taken from the landing page copy (../landing-page/src/content/en.ts). Runs once. */
@@ -51,7 +52,7 @@ class PortfolioContentSeeder extends Seeder
             ['APIs & Backends', 'REST APIs, queues, payments and integrations that stay fast under load.', 'database'],
             ['Performance Optimisation', 'Profiling slow queries, heavy bundles and Core Web Vitals.', 'zap'],
         ] as [$name, $description, $icon]) {
-            Specialist::query()->create(compact('name', 'description', 'icon'));
+            Specialist::query()->create(['name' => $name, 'description' => RichText::fromLegacy($description), 'icon' => $icon]);
         }
 
         $careers = [
@@ -65,7 +66,7 @@ class PortfolioContentSeeder extends Seeder
         foreach ($careers as [$company, $position, $type, $location, $start, $end, $description, $stack]) {
             Career::query()->create([
                 'company' => $company, 'position' => $position, 'employment_type' => $type, 'location' => $location,
-                'start_date' => $start, 'end_date' => $end, 'is_current' => false, 'description' => $description,
+                'start_date' => $start, 'end_date' => $end, 'is_current' => false, 'description' => RichText::fromLegacy($description, lines: true),
             ])->techStacks()->sync($tech->only($stack)->values());
         }
 
@@ -76,7 +77,7 @@ class PortfolioContentSeeder extends Seeder
         ] as $i => [$title, $icon, $short, $meta]) {
             Service::query()->create([
                 'title' => $title, 'icon' => $icon, 'short_description' => mb_strimwidth($short, 0, 160, '…'),
-                'description' => $short."\n\n".$meta, 'sort_order' => $i + 1, 'is_active' => true,
+                'description' => RichText::fromLegacy($meta), 'sort_order' => $i + 1, 'is_active' => true,
             ]);
         }
 
@@ -92,7 +93,7 @@ class PortfolioContentSeeder extends Seeder
         foreach ($projects as [$title, $slug, $summary, $category, $client, $year, $featured, $stack, $tools]) {
             $project = Project::query()->create([
                 'title' => $title, 'slug' => $slug, 'summary' => $summary,
-                'description' => "## Overview\n\n{$summary}",
+                'description' => '<h2>Overview</h2><p>'.e($summary).'</p>',
                 'status' => 'published', 'is_featured' => $featured, 'category' => $category,
                 'client' => $client, 'year' => $year, 'published_at' => now(),
             ]);

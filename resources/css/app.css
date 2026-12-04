@@ -242,6 +242,39 @@
 
     .icon-circle { display: grid; place-items: center; flex-shrink: 0; border-radius: 999px; }
 
+    /* Rich-text editor (components/ui/rich-editor) */
+    .rich-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--surface-muted); }
+    .rich-toolbar-group { display: flex; align-items: center; gap: 2px; padding-right: 4px; margin-right: 2px; border-right: 1px solid var(--border); }
+    .rich-toolbar-group:last-child { border-right: 0; }
+    .rich-btn { display: grid; place-items: center; min-width: 32px; height: 32px; border-radius: 6px; color: var(--text-secondary); transition: background-color .15s, color .15s; }
+    .rich-btn:hover:not(:disabled) { background: var(--surface); color: var(--text); }
+    .rich-btn[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
+    .rich-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .rich-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .rich-editor-area { min-height: 14rem; max-height: 36rem; overflow-y: auto; padding: 12px 14px; outline: none; }
+    .rich-editor-compact .rich-editor-area { min-height: 7rem; }
+    .rich-editor-area:has(> p:only-child > br.ProseMirror-trailingBreak:only-child)::before { content: attr(data-placeholder); position: absolute; color: var(--text-muted); pointer-events: none; }
+    .rich-editor-area .selectedCell { background: var(--accent-soft); }
+
+    .rich-content { color: var(--text); line-height: 1.65; overflow-wrap: anywhere; }
+    .rich-content > :first-child { margin-top: 0; }
+    .rich-content :where(p, ul, ol, blockquote, pre, table) { margin: 0 0 10px; }
+    .rich-content :where(h2) { font-size: 1.25rem; font-weight: 600; margin: 18px 0 8px; }
+    .rich-content :where(h3) { font-size: 1.1rem; font-weight: 600; margin: 16px 0 6px; }
+    .rich-content :where(h4) { font-weight: 600; margin: 14px 0 6px; }
+    .rich-content :where(ul) { list-style: disc; padding-left: 22px; }
+    .rich-content :where(ol) { list-style: decimal; padding-left: 22px; }
+    .rich-content :where(li > p) { margin: 2px 0; }
+    .rich-content :where(a) { color: var(--accent); text-decoration: underline; }
+    .rich-content :where(blockquote) { border-left: 3px solid var(--border); padding-left: 12px; color: var(--text-secondary); }
+    .rich-content :where(code) { font-family: var(--font-mono, ui-monospace, monospace); font-size: .875em; padding: 1px 5px; border-radius: 4px; background: var(--surface-muted); }
+    .rich-content :where(pre) { padding: 12px; border-radius: 8px; background: var(--surface-muted); overflow-x: auto; }
+    .rich-content :where(pre code) { padding: 0; background: none; }
+    .rich-content :where(hr) { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+    .rich-content :where(table) { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .rich-content :where(th, td) { border: 1px solid var(--border); padding: 6px 8px; vertical-align: top; text-align: left; }
+    .rich-content :where(th) { background: var(--surface-muted); font-weight: 600; }
+
     .prose-sm { color: var(--text); }
     .prose-sm :where(h2, h3) { font-weight: 600; margin: 16px 0 8px; }
     .prose-sm :where(p, ul, ol) { margin: 8px 0; }

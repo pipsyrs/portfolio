@@ -10,13 +10,14 @@
                 <x-ui.textarea label="Short bio" wire:model="bio" :max="500" rows="4" class="md:col-span-2" placeholder="A few sentences about what you do and how you work" optional />
                 <x-ui.input label="Location" wire:model="location" icon="map-pin" placeholder="Bandung, Indonesia" optional />
                 <x-ui.input type="number" label="Years of experience" wire:model="years_experience" icon="trending-up" min="0" max="60" />
-                <x-ui.textarea label="About me" wire:model="about" :max="3000" rows="8" class="md:col-span-2"
-                    placeholder="Your story for the About section: how you started, what you focus on, how you work. Separate paragraphs with an empty line."
+                <x-ui.rich-editor label="About me" wire:model="about" class="md:col-span-2"
+                    placeholder="Your story for the About section: how you started, what you focus on, how you work."
                     hint="Shown in the About section of the landing page. Falls back to the short bio when empty." optional />
                 <x-ui.translations id="tr-basic" class="md:col-span-2">
                     <x-ui.input label="Headline" wire:model="translations.headline" optional />
                     <x-ui.textarea label="Short bio" wire:model="translations.bio" :max="500" rows="4" optional />
-                    <x-ui.textarea label="About me" wire:model="translations.about" :max="3000" rows="8" optional />
+                    <x-ui.input label="Location" wire:model="translations.location" icon="map-pin" optional />
+                    <x-ui.rich-editor label="About me" wire:model="translations.about" optional />
                 </x-ui.translations>
             </div>
         </x-ui.card>

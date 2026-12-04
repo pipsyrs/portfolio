@@ -14,14 +14,15 @@
         'uptime' => $profile['stats']['uptime'] ?? null,
     ]);
     $categories = collect($content['projects'])->pluck('category')->filter()->unique('value')->values();
-    $techGroups = collect($content['techStacks'])->groupBy(fn ($t) => __($t['type']['label'] ?? 'Other'));
+    $techGroups = collect($content['techStacks'])->groupBy(fn ($t) => $t['type']['label'] ?? __('Other'));
     $terminal = array_filter([
-        'role' => ($profile['headline'] ?? null) ?: $site['name'],
-        'experience' => ($profile['yearsExperience'] ?? 0) > 0 ? $profile['yearsExperience'].'+ yrs' : null,
-        'stack' => array_slice(array_column($content['techStacks'], 'name'), 0, 4) ?: null,
-        'status' => ! empty($profile['availability']) ? 'open_to_work' : 'building',
+        __('landing.terminal.role') => ($profile['headline'] ?? null) ?: $site['name'],
+        __('landing.terminal.experience') => ($profile['yearsExperience'] ?? 0) > 0 ? __('landing.terminal.years', ['count' => $profile['yearsExperience']]) : null,
+        __('landing.terminal.stack') => array_slice(array_column($content['techStacks'], 'name'), 0, 4) ?: null,
+        __('landing.terminal.status') => __(! empty($profile['availability']) ? 'landing.terminal.open' : 'landing.terminal.building'),
     ]);
-    $aboutText = trim((string) (($profile['about'] ?? null) ?: ($profile['bio'] ?? '')));
+    // Rich descriptions below are allowlist-sanitised HTML (App\Support\RichText), safe to print raw.
+    $aboutHtml = ($profile['about'] ?? '') ?: (filled($profile['bio'] ?? null) ? '<p>'.e($profile['bio']).'</p>' : '');
     $currentRole = collect($content['careers'])->firstWhere('isCurrent', true);
     $aboutFacts = array_values(array_filter([
         ! empty($profile['location']) ? ['icon' => 'map-pin', 'label' => __('landing.about.location'), 'value' => $profile['location']] : null,
@@ -150,7 +151,7 @@
     @endif
 
     {{-- ───────── About ───────── --}}
-    @if ($aboutText !== '')
+    @if ($aboutHtml !== '')
         <section id="about" class="section" aria-labelledby="about-title">
             <div class="container-x grid items-center gap-14 lg:grid-cols-[.8fr_1.2fr] lg:gap-20">
                 {{-- Portrait card: floats gently; a slow conic ring turns behind it. --}}
@@ -186,11 +187,7 @@
                         <p class="eyebrow">{{ __('landing.about.eyebrow') }}</p>
                         <h2 id="about-title" class="h-section mt-4">{{ __('landing.about.title') }}</h2>
                     </div>
-                    <div class="reveal mt-6 space-y-4 text-lg leading-relaxed text-fg-2 text-pretty" style="--delay: 80ms">
-                        @foreach (preg_split('/\R\s*\R/', $aboutText) as $paragraph)
-                            <p class="whitespace-pre-line">{{ trim($paragraph) }}</p>
-                        @endforeach
-                    </div>
+                    <div class="rich reveal mt-6 text-lg leading-relaxed text-fg-2 text-pretty" style="--delay: 80ms">{!! $aboutHtml !!}</div>
 
                     @if ($aboutFacts)
                         <dl class="reveal mt-10 grid gap-3 sm:grid-cols-2" style="--delay: 140ms" aria-label="{{ __('landing.about.facts') }}">
@@ -234,15 +231,8 @@
                                 <span class="card-icon grid size-12 place-items-center rounded-xl border border-line-strong bg-tint/[.04] text-accent"><x-icon :name="$service['icon']" :size="22" /></span>
                                 <h3 class="mt-6 text-lg font-semibold tracking-tight">{{ $service['title'] }}</h3>
                                 <p class="mt-2 leading-relaxed text-fg-2">{{ $service['shortDescription'] }}</p>
-                                @php
-                                    // The detailed text often repeats the short one; show only what it adds.
-                                    $details = trim((string) $service['description']);
-                                    if (str_starts_with($details, (string) $service['shortDescription'])) {
-                                        $details = trim(Str::after($details, $service['shortDescription']));
-                                    }
-                                @endphp
-                                @if ($details !== '')
-                                    <p class="mt-5 border-t border-line pt-4 font-mono text-xs leading-relaxed text-fg-3 whitespace-pre-line">{{ $details }}</p>
+                                @if ($service['description'] !== '')
+                                    <div class="rich mt-5 border-t border-line pt-4 text-sm leading-relaxed text-fg-3">{!! $service['description'] !!}</div>
                                 @endif
                             </article>
                         @endforeach
@@ -258,8 +248,8 @@
                                     <x-icon :name="$specialist['icon']" :size="20" class="mt-0.5 text-accent" />
                                     <div>
                                         <p class="font-medium">{{ $specialist['name'] }}</p>
-                                        @if ($specialist['description'])
-                                            <p class="mt-1 text-sm leading-relaxed text-fg-2">{{ $specialist['description'] }}</p>
+                                        @if ($specialist['description'] !== '')
+                                            <div class="rich mt-1 text-sm leading-relaxed text-fg-2">{!! $specialist['description'] !!}</div>
                                         @endif
                                     </div>
                                 </li>
@@ -368,12 +358,8 @@
                                 @if ($career['employmentType'])<span aria-hidden="true"> · </span>{{ $career['employmentType']['label'] }}@endif
                                 @if ($career['location'])<span aria-hidden="true"> · </span>{{ $career['location'] }}@endif
                             </p>
-                            @if ($career['highlights'])
-                                <ul class="mt-4 space-y-2 text-fg-2">
-                                    @foreach ($career['highlights'] as $line)
-                                        <li class="flex gap-3 leading-relaxed"><span class="mt-[.7em] h-px w-3 shrink-0 bg-accent" aria-hidden="true"></span>{{ $line }}</li>
-                                    @endforeach
-                                </ul>
+                            @if ($career['description'] !== '')
+                                <div class="rich mt-4 leading-relaxed text-fg-2">{!! $career['description'] !!}</div>
                             @endif
                             @if ($career['techStack'])
                                 <div class="mt-4 flex flex-wrap gap-1.5">
@@ -408,8 +394,8 @@
                             </div>
                             <h3 class="mt-5 font-semibold leading-snug tracking-tight">{{ $cert['name'] }}</h3>
                             <p class="mt-1 text-sm text-fg-2">{{ $cert['issuer'] }}</p>
-                            @if ($cert['description'])
-                                <p class="mt-3 text-sm leading-relaxed text-fg-3">{{ $cert['description'] }}</p>
+                            @if ($cert['description'] !== '')
+                                <div class="rich mt-3 text-sm leading-relaxed text-fg-3">{!! $cert['description'] !!}</div>
                             @endif
                             @if ($cert['skills'])
                                 <div class="mt-4 flex flex-wrap gap-1.5">

@@ -23,7 +23,7 @@ class SpecialistForm extends RecordForm
     {
         $rules = [
             'name' => ['required', 'string', 'max:60', Rule::unique('specialists', 'name')->ignore($this->record?->getKey())],
-            'description' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:3000'],
             'icon' => ['required', Rule::in(config('portfolio.icon_choices'))],
         ];
 

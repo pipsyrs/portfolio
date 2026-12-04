@@ -72,7 +72,7 @@ final class PortfolioContent
                             'title' => $s->translate('title', $locale),
                             'icon' => $s->icon,
                             'shortDescription' => $s->translate('short_description', $locale),
-                            'description' => $s->translate('description', $locale),
+                            'description' => $s->richText('description', $locale),
                         ])->all(),
                     'projects' => $projects->map(fn (Project $p) => self::projectSummary($p, $locale))->all(),
                     'careers' => Career::query()->with('techStacks')->orderByDesc('is_current')->orderByDesc('start_date')->get()
@@ -80,20 +80,19 @@ final class PortfolioContent
                             'company' => $c->company,
                             'position' => $c->translate('position', $locale),
                             'employmentType' => self::option($c->employment_type, $locale),
-                            'location' => $c->location,
+                            'location' => $c->translate('location', $locale),
                             'startDate' => $c->start_date?->toDateString(),
                             'endDate' => $c->end_date?->toDateString(),
                             'isCurrent' => $c->is_current,
                             'period' => $c->period($locale),
-                            'description' => $c->translate('description', $locale),
-                            'highlights' => self::lines($c->translate('description', $locale)),
-                            'techStack' => $c->techStacks->map(self::tech(...))->all(),
+                            'description' => $c->richText('description', $locale),
+                            'techStack' => $c->techStacks->map(fn (TechStack $t) => self::tech($t, $locale))->all(),
                         ])->all(),
                     'certifications' => Certification::query()->orderByDesc('issue_date')->get()
                         ->map(fn (Certification $c) => [
                             'name' => $c->name,
                             'issuer' => $c->issuer,
-                            'description' => $c->translate('description', $locale),
+                            'description' => $c->richText('description', $locale),
                             'skills' => $c->skills ?? [],
                             'issueDate' => $c->issue_date?->toDateString(),
                             'expiryDate' => $c->expiry_date?->toDateString(),
@@ -102,7 +101,7 @@ final class PortfolioContent
                             'credentialUrl' => $c->credential_url,
                             'fileUrl' => Uploads::url($c->file_path),
                         ])->all(),
-                    'techStacks' => TechStack::query()->orderBy('name')->get()->map(self::tech(...))->all(),
+                    'techStacks' => TechStack::query()->orderBy('name')->get()->map(fn (TechStack $t) => self::tech($t, $locale))->all(),
                     'infraTools' => InfraTool::query()->orderBy('name')->get()
                         ->map(fn (InfraTool $t) => [
                             'name' => $t->name,
@@ -112,7 +111,7 @@ final class PortfolioContent
                     'specialists' => Specialist::query()->orderBy('name')->get()
                         ->map(fn (Specialist $s) => [
                             'name' => $s->translate('name', $locale),
-                            'description' => $s->translate('description', $locale),
+                            'description' => $s->richText('description', $locale),
                             'icon' => $s->icon,
                         ])->all(),
                     'updatedAt' => now()->toIso8601String(),
@@ -149,8 +148,8 @@ final class PortfolioContent
             'fullName' => $p->full_name,
             'headline' => $p->translate('headline', $locale),
             'bio' => $p->translate('bio', $locale),
-            'about' => $p->translate('about', $locale),
-            'location' => $p->location,
+            'about' => $p->richText('about', $locale),
+            'location' => $p->translate('location', $locale),
             'yearsExperience' => $p->years_experience,
             'availability' => $p->translate('availability', $locale),
             'stats' => ['projects' => $p->stat_projects, 'clients' => $p->stat_clients, 'uptime' => $p->stat_uptime],
@@ -183,7 +182,7 @@ final class PortfolioContent
             'gallery' => $p->images->map(fn (ProjectImage $i) => Uploads::url($i->path))->all(),
             'liveUrl' => $p->live_url,
             'repositoryUrl' => $p->repository_url,
-            'techStack' => $p->techStacks->map(self::tech(...))->all(),
+            'techStack' => $p->techStacks->map(fn (TechStack $t) => self::tech($t, $locale))->all(),
             'tools' => $p->infraTools->pluck('name')->all(),
             'publishedAt' => $p->published_at?->toIso8601String(),
         ];
@@ -192,16 +191,15 @@ final class PortfolioContent
     private static function projectDetail(Project $p, string $locale): array
     {
         return self::projectSummary($p, $locale) + [
-            'description' => $p->translate('description', $locale),
-            'descriptionHtml' => $p->descriptionHtml($locale),
+            'description' => $p->richText('description', $locale),
         ];
     }
 
-    private static function tech(TechStack $t): array
+    private static function tech(TechStack $t, string $locale): array
     {
         return [
             'name' => $t->name,
-            'type' => self::option($t->type),
+            'type' => self::option($t->type, $locale),
             'color' => $t->color,
             'logoUrl' => Uploads::url($t->logo_path),
         ];
@@ -211,13 +209,5 @@ final class PortfolioContent
     private static function option(?\BackedEnum $enum, string $locale = 'en'): ?array
     {
         return $enum ? ['value' => $enum->value, 'label' => __($enum->label(), [], $locale)] : null;
-    }
-
-    /** @return list<string> */
-    private static function lines(?string $text): array
-    {
-        return collect(preg_split('/\R/', (string) $text))
-            ->map(fn ($line) => trim(ltrim(trim($line), '-*• ')))
-            ->filter()->values()->all();
     }
 }

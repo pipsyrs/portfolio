@@ -13,7 +13,13 @@
         <span class="icon-circle size-8 bg-accent-soft text-accent"><x-icon name="globe" :size="16" /></span>
         <span class="min-w-0 flex-1">
             <span class="block text-label">Translation · {{ $language }}</span>
-            <span class="block text-caption">Optional. Empty fields show the {{ $base }} text.</span>
+            <span class="block text-caption">
+                @if (\App\Support\DeepL::configured())
+                    Leave empty to translate automatically with DeepL after saving. Text you type here is kept.
+                @else
+                    Optional. Empty fields show the {{ $base }} text.
+                @endif
+            </span>
         </span>
         <x-icon name="chevron-down" :size="18" class="text-fg-muted transition-transform" x-bind:class="open && 'rotate-180'" />
     </button>

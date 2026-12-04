@@ -69,6 +69,38 @@ document.addEventListener('alpine:init', () => {
         },
     }))
 
+    // Rich-text field bound to a Livewire property (sent with the next request, like wire:model).
+    // Tiptap loads only on pages that use it; wire:ignore keeps Livewire from re-rendering it.
+    Alpine.data('richEditor', (model, placeholder = '', label = '') => {
+        let editor = null
+        let run = null
+
+        return {
+            ready: false,
+            state: {},
+            async init() {
+                const module = await import('./rich-editor.js')
+                run = module.run
+                editor = module.createEditor({
+                    element: this.$refs.editor,
+                    content: this.$wire.get(model) || '',
+                    placeholder,
+                    label,
+                    onChange: (html) => this.$wire.set(model, html, false),
+                    onState: (state) => { this.state = state },
+                })
+                this.ready = true
+            },
+            run(action, arg) {
+                if (editor) run(editor, action, arg)
+            },
+            destroy() {
+                editor?.destroy()
+                editor = null
+            },
+        }
+    })
+
     Alpine.store('toasts', {
         items: [],
         nextId: 1,

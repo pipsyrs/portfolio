@@ -43,7 +43,7 @@ class CareerForm extends RecordForm
             'start_date' => ['required', 'date', 'before_or_equal:today'],
             'end_date' => [Rule::excludeIf($this->is_current), 'required', 'date', 'after_or_equal:start_date'],
             'is_current' => ['boolean'],
-            'description' => ['nullable', 'string', 'max:2000'],
+            'description' => ['nullable', 'string', 'max:10000'],
             'tech_stack_ids' => ['array', 'max:20'],
             'tech_stack_ids.*' => ['integer', 'distinct', Rule::exists('tech_stacks', 'id')],
         ];

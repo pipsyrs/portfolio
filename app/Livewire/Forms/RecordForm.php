@@ -26,9 +26,6 @@ abstract class RecordForm extends Form
         return $this->record === null;
     }
 
-    /** Remove files owned by the record before it is deleted. */
-    public function deleteFiles(Model $record): void {}
-
     /** @return array<string, mixed> */
     abstract protected function attributesFrom(Model $record): array;
 

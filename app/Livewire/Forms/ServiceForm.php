@@ -31,7 +31,7 @@ class ServiceForm extends RecordForm
             'title' => ['required', 'string', 'max:80'],
             'icon' => ['required', Rule::in(config('portfolio.icon_choices'))],
             'short_description' => ['required', 'string', 'max:160'],
-            'description' => ['nullable', 'string', 'max:3000'],
+            'description' => ['nullable', 'string', 'max:10000'],
             'sort_order' => ['required', 'integer', 'min:0', 'max:999'],
             'is_active' => ['boolean'],
         ];

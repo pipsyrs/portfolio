@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\AutoTranslate;
 use App\Support\Locales;
 use App\Support\PortfolioContent;
 use Illuminate\Database\Eloquent\Model;
@@ -61,12 +62,29 @@ class Setting extends Model
     /** @param array<string, mixed> $values */
     public static function put(array $values): void
     {
+        $before = self::allValues();
+        $translationsBefore = self::translations();
+
         foreach (array_intersect_key($values, self::DEFAULTS) as $key => $value) {
             $value = is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : $value;
             static::query()->updateOrCreate(['key' => $key], ['value' => $value]);
         }
         Cache::forget(self::CACHE_KEY);
         PortfolioContent::flush();
+
+        if (AutoTranslate::enabled()) {
+            $locale = Locales::secondary();
+            $base = array_intersect_key(self::allValues(), array_flip(self::TRANSLATABLE));
+            $fields = AutoTranslate::pending(
+                $base,
+                array_keys(array_diff_assoc($base, array_intersect_key($before, $base))),
+                $translationsBefore[$locale] ?? [],
+                self::translations()[$locale] ?? [],
+            );
+            if ($fields) {
+                AutoTranslate::later(fn () => AutoTranslate::settings($fields));
+            }
+        }
     }
 
     /** @return array<string, array<string, string>> */

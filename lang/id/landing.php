@@ -27,6 +27,15 @@ return [
         'clients' => 'Klien puas',
         'uptime' => 'Rata-rata uptime',
     ],
+    'terminal' => [
+        'role' => 'peran',
+        'experience' => 'pengalaman',
+        'years' => ':count+ thn',
+        'stack' => 'teknologi',
+        'status' => 'status',
+        'open' => 'terbuka_untuk_kerja',
+        'building' => 'sedang_berkarya',
+    ],
     'about' => [
         'eyebrow' => 'Tentang saya',
         'title' => 'Sosok di balik karya ini',

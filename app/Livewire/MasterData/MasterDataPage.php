@@ -2,18 +2,16 @@
 
 namespace App\Livewire\MasterData;
 
-use App\Livewire\Concerns\WithCrudModal;
-use App\Support\Uploads;
+use App\Livewire\Concerns\WithConfirmDelete;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
-/** Shared list + modal behaviour for the Master Data pages. */
+/** Shared list behaviour (search, pagination, delete) for the Master Data pages. */
 abstract class MasterDataPage extends Component
 {
-    use WithCrudModal, WithFileUploads, WithPagination;
+    use WithConfirmDelete, WithPagination;
 
     #[Url(except: '')]
     public string $search = '';
@@ -29,14 +27,5 @@ abstract class MasterDataPage extends Component
         $term = trim($this->search);
 
         return $query->when($term !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes($term, '%_\\').'%'));
-    }
-
-    protected function logoPreview(): ?string
-    {
-        if ($this->form->logo?->isPreviewable()) {
-            return $this->form->logo->temporaryUrl();
-        }
-
-        return Uploads::url($this->form->record?->logo_path);
     }
 }

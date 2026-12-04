@@ -3,15 +3,19 @@
 namespace App\Models;
 
 use App\Models\Concerns\FlushesPortfolioCache;
+use App\Models\Concerns\HasRichText;
 use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 
 class Profile extends Model
 {
-    use FlushesPortfolioCache, HasTranslations, LogsActivity;
+    use FlushesPortfolioCache, HasRichText, HasTranslations, LogsActivity;
 
-    public const TRANSLATABLE = ['headline', 'bio', 'about', 'availability'];
+    public const TRANSLATABLE = ['headline', 'bio', 'about', 'location', 'availability'];
+
+    /** Editor HTML, sanitised on save (HasRichText). */
+    public const RICH_TEXT = ['about'];
 
     protected $fillable = [
         'full_name', 'headline', 'bio', 'about', 'location', 'years_experience', 'availability',
