@@ -464,6 +464,9 @@
                         <p class="eyebrow">{{ __('landing.contact.eyebrow') }}</p>
                         <h2 id="contact-title" class="mt-5 max-w-2xl text-[clamp(2rem,1.4rem+2.6vw,3.25rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-balance">{{ __('landing.contact.title') }}</h2>
                         <p class="mt-5 max-w-lg text-lg text-fg-2">{{ __('landing.contact.text') }}</p>
+                        @if (! empty($profile['email']))
+                            <p class="mt-8 font-mono text-sm text-fg-3"><a href="mailto:{{ $profile['email'] }}" class="hover:text-fg">{{ $profile['email'] }}</a></p>
+                        @endif
                         @if (! empty($profile['phone']))
                             <p class="mt-8 font-mono text-sm text-fg-3"><a href="tel:{{ preg_replace('/[^0-9+]/', '', $profile['phone']) }}" class="hover:text-fg">{{ $profile['phone'] }}</a></p>
                         @endif

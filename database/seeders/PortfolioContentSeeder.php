@@ -25,9 +25,9 @@ class PortfolioContentSeeder extends Seeder
 
         Profile::query()->create([
             'full_name' => 'Apip Rahman Syahidan',
-            'headline' => 'Full-stack Developer (Laravel & Next.js)',
-            'bio' => 'Full-stack developer turning Laravel backends and Next.js frontends into products that load fast and stay up under real traffic.',
-            'location' => 'Bandung, Indonesia',
+            'headline' => 'Full-Stack Developer (Laravel Framework)',
+            'bio' => 'Full-Stack developer turning Laravel backends and Next.js frontends into products that load fast and stay up under real traffic.',
+            'location' => 'Jawa Barat, Indonesia',
             'years_experience' => 6,
             'email' => 'hello@apiprahman.dev',
             'github_url' => 'https://github.com/apiprahman',
@@ -39,7 +39,6 @@ class PortfolioContentSeeder extends Seeder
             ['Laravel', 'framework', '#FF2D20'], ['PHP', 'language', '#777BB4'], ['Next.js', 'framework', '#111827'],
             ['React', 'library', '#61DAFB'], ['TypeScript', 'language', '#3178C6'], ['JavaScript', 'language', '#F7DF1E'],
             ['Tailwind CSS', 'framework', '#06B6D4'], ['Bootstrap', 'framework', '#7952B3'], ['Livewire', 'framework', '#FB70A9'],
-            ['Alpine.js', 'library', '#77C1D2'],
         ])->mapWithKeys(fn ($t) => [$t[0] => TechStack::query()->create(['name' => $t[0], 'type' => $t[1], 'color' => $t[2]])->id]);
 
         $infra = collect([
@@ -48,7 +47,6 @@ class PortfolioContentSeeder extends Seeder
         ])->mapWithKeys(fn ($t) => [$t[0] => InfraTool::query()->create(['name' => $t[0], 'category' => $t[1]])->id]);
 
         foreach ([
-            ['Product Engineering', 'End-to-end web apps from schema and auth to a polished, tested interface.', 'code'],
             ['APIs & Backends', 'REST APIs, queues, payments and integrations that stay fast under load.', 'database'],
             ['Performance Optimisation', 'Profiling slow queries, heavy bundles and Core Web Vitals.', 'zap'],
         ] as [$name, $description, $icon]) {
