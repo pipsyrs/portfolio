@@ -91,6 +91,10 @@ return [
             'sending' => 'Sending…',
             'sent' => 'Thanks! Your message has been sent. I’ll get back to you soon.',
             'failed' => 'Sorry, the message couldn’t be sent right now. Please try again later or email me directly.',
+            'captcha' => 'Our spam check could not confirm the message. Please reload the page and try again, or email me directly.',
+            'recaptcha' => 'This form is protected by reCAPTCHA; the Google :privacy and :terms apply.',
+            'recaptcha_privacy' => 'Privacy Policy',
+            'recaptcha_terms' => 'Terms of Service',
             'throttled' => 'Too many messages. Please wait a moment before trying again.',
             'error' => 'Please check the highlighted fields.',
             'invalid' => [

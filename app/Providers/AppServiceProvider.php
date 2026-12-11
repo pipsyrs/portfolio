@@ -21,6 +21,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Never show stack traces (code, config, queries) to visitors in production, even if APP_DEBUG is left on.
+        if ($this->app->isProduction() && config('app.debug')) {
+            config(['app.debug' => false]);
+        }
+
         Model::shouldBeStrict(! $this->app->isProduction());
 
         Password::defaults(fn () => Password::min(10)->letters()->mixedCase()->numbers()

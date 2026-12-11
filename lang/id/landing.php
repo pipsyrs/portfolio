@@ -91,6 +91,10 @@ return [
             'sending' => 'Mengirim…',
             'sent' => 'Terima kasih! Pesan Anda sudah terkirim. Saya akan segera membalas.',
             'failed' => 'Maaf, pesan belum bisa dikirim saat ini. Coba lagi nanti atau kirim email langsung.',
+            'captcha' => 'Pemeriksaan spam tidak dapat memverifikasi pesan Anda. Muat ulang halaman lalu coba lagi, atau kirim email langsung.',
+            'recaptcha' => 'Formulir ini dilindungi reCAPTCHA; berlaku :privacy dan :terms Google.',
+            'recaptcha_privacy' => 'Kebijakan Privasi',
+            'recaptcha_terms' => 'Persyaratan Layanan',
             'throttled' => 'Terlalu banyak pesan. Tunggu sebentar sebelum mencoba lagi.',
             'error' => 'Periksa kembali kolom yang ditandai.',
             'invalid' => [

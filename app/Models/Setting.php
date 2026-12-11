@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Support\AutoTranslate;
-use App\Support\Locales;
 use App\Support\PortfolioContent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -42,6 +41,8 @@ class Setting extends Model
         'mail_from_address' => '',
         // JSON {locale: {key: value}} for the TRANSLATABLE keys.
         'translations' => null,
+        // AutoTranslate::VERSION the stored translations were made with (content:translate).
+        'translations_version' => 0,
     ];
 
     public const TRANSLATABLE = ['tagline', 'meta_title', 'meta_description'];
@@ -78,7 +79,7 @@ class Setting extends Model
         if (AutoTranslate::enabled()) {
             $fields = AutoTranslate::pending(
                 array_intersect_key(self::allValues(), array_flip(self::TRANSLATABLE)),
-                self::translations()[Locales::secondary()] ?? [],
+                self::translations(),
             );
             if ($fields) {
                 AutoTranslate::later(fn () => AutoTranslate::settings($fields));
@@ -94,10 +95,10 @@ class Setting extends Model
         return is_array($decoded) ? $decoded : [];
     }
 
-    /** A TRANSLATABLE setting in $locale, falling back to the default-language value. */
+    /** A TRANSLATABLE setting in $locale, falling back to the value as written. */
     public static function translated(string $key, string $locale): string
     {
-        $value = $locale !== Locales::default() ? (self::translations()[$locale][$key] ?? null) : null;
+        $value = self::translations()[$locale][$key] ?? null;
 
         return (string) (filled($value) ? $value : self::get($key));
     }

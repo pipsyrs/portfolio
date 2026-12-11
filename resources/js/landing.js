@@ -1,3 +1,5 @@
+import { preloadRecaptcha, recaptchaToken } from './recaptcha.js'
+
 // Progressive enhancements for the public landing page. Every feature works without JS:
 // links still navigate, sections are visible, and the theme defaults to dark.
 const root = document.documentElement
@@ -382,9 +384,11 @@ document.addEventListener('submit', async (event) => {
     showFormErrors(form)
 
     try {
+        const body = new FormData(form)
+        body.set('recaptcha_token', await recaptchaToken(form.dataset.recaptcha, 'contact'))
         const response = await fetch(form.action, {
             method: 'POST',
-            body: new FormData(form),
+            body,
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             credentials: 'same-origin',
         })
@@ -405,6 +409,12 @@ document.addEventListener('submit', async (event) => {
         form.removeAttribute('aria-busy')
         label.textContent = idle
     }
+})
+
+// reCAPTCHA loads once a visitor starts filling in the contact form, not with the page.
+document.addEventListener('focusin', (event) => {
+    const form = event.target.closest?.('[data-contact-form]')
+    if (form) preloadRecaptcha(form.dataset.recaptcha)
 })
 
 // Prefetch the other language on intent, so the switch feels instant.

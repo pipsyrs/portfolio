@@ -7,11 +7,25 @@
 
     <div class="card p-8">
         @if (! $needsCode)
-            <form wire:submit="login" class="space-y-5" novalidate>
+            {{-- The reCAPTCHA v3 token is made on submit and passed to login(). --}}
+            <form class="space-y-5" novalidate x-data="{
+                    busy: false,
+                    key: @js($recaptchaKey),
+                    async submit() {
+                        if (this.busy) return
+                        this.busy = true
+                        try { await this.$wire.login(await window.recaptcha.token(this.key, 'login')) } finally { this.busy = false }
+                    },
+                }" x-init="window.recaptcha.preload(key)" x-on:submit.prevent="submit()">
                 <x-ui.input type="email" label="Email" wire:model="email" icon="mail" autocomplete="username" autofocus placeholder="you@example.com" />
                 <x-ui.input type="password" label="Password" wire:model="password" icon="lock" autocomplete="current-password" placeholder="••••••••••" />
                 <x-ui.checkbox label="Remember me" wire:model="remember" />
-                <x-ui.button type="submit" class="w-full" loading="login">Sign in</x-ui.button>
+                <x-ui.button type="submit" class="w-full" loading="login" x-bind:disabled="busy">Sign in</x-ui.button>
+                @if ($recaptchaKey)
+                    <p class="text-center text-caption">Protected by reCAPTCHA · Google
+                        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="underline">Privacy</a> &amp;
+                        <a href="https://policies.google.com/terms" target="_blank" rel="noopener" class="underline">Terms</a></p>
+                @endif
             </form>
         @else
             <form wire:submit="verifyCode" class="space-y-5" novalidate>

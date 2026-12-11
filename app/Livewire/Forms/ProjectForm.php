@@ -50,10 +50,27 @@ class ProjectForm extends RecordForm
     /** @var array<int, mixed> new gallery uploads */
     public array $gallery = [];
 
+    /** @var list<int> stored gallery images to delete on save; set by the page */
+    protected array $removedImages = [];
+
+    /** @param list<int> $ids */
+    public function removingImages(array $ids): static
+    {
+        $this->removedImages = $ids;
+
+        return $this;
+    }
+
+    /** How many new images fit next to the stored ones that are kept. */
+    public function galleryRoom(): int
+    {
+        $kept = $this->record?->images()->whereKeyNot($this->removedImages)->count() ?? 0;
+
+        return max(0, self::MAX_GALLERY - $kept);
+    }
+
     protected function rules(): array
     {
-        $existing = $this->record?->images()->count() ?? 0;
-
         return [
             'title' => ['required', 'string', 'max:120'],
             'slug' => ['required', 'string', 'max:140', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
@@ -73,7 +90,7 @@ class ProjectForm extends RecordForm
             'infra_tool_ids' => ['array', 'max:20'],
             'infra_tool_ids.*' => ['integer', 'distinct', Rule::exists('infra_tools', 'id')],
             'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'gallery' => ['array', 'max:'.max(0, self::MAX_GALLERY - $existing)],
+            'gallery' => ['array', 'max:'.$this->galleryRoom()],
             'gallery.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
@@ -120,13 +137,18 @@ class ProjectForm extends RecordForm
             if ($project->status === ProjectStatus::Published && $project->published_at === null) {
                 $project->published_at = now();
             }
-            if ($this->thumbnail) {
-                $project->thumbnail_path = Uploads::replace($project->thumbnail_path, Uploads::image($this->thumbnail, 'projects'));
-            }
+            $project->thumbnail_path = Uploads::sync($project->thumbnail_path, $this->thumbnail, $this->removes('thumbnail'),
+                fn ($file) => Uploads::image($file, 'projects'));
             $project->save();
 
             $project->techStacks()->sync($data['tech_stack_ids']);
             $project->infraTools()->sync($data['infra_tool_ids']);
+
+            // Scoped to this project, so posted ids can never touch another project's images.
+            foreach ($project->images()->whereKey($this->removedImages)->get() as $image) {
+                Uploads::deleteAfterSave($image->path);
+                $image->delete();
+            }
 
             $order = (int) $project->images()->max('sort_order');
             foreach ($this->gallery as $image) {

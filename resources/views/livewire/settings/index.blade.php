@@ -16,8 +16,8 @@
                         <x-ui.input label="Site name" wire:model="site_name" />
                         <x-ui.select label="Default language" wire:model="default_language" :options="$languages" />
                         <x-ui.input label="Tagline" wire:model="tagline" class="md:col-span-2" placeholder="Web apps built to scale." optional />
-                        <x-ui.dropzone label="Logo" wire:model="logo" :preview="$previews['logo']" :remove="$previews['logo'] ? 'removeUpload(\'logo\')' : null" hint="Square PNG, JPG or WebP · max 1 MB" optional />
-                        <x-ui.dropzone label="Favicon" wire:model="favicon" accept="image/png" :preview="$previews['favicon']" :remove="$previews['favicon'] ? 'removeUpload(\'favicon\')' : null" hint="PNG · up to 512×512 · max 512 KB" optional />
+                        <x-ui.dropzone label="Logo" wire:model="logo" :file="$files['logo']" hint="Square PNG, JPG or WebP · max 1 MB" optional />
+                        <x-ui.dropzone label="Favicon" wire:model="favicon" accept="image/png" :file="$files['favicon']" hint="PNG · up to 512×512 · max 512 KB" optional />
                     </div>
                 </x-ui.card>
             @elseif ($tab === 'seo')
@@ -31,7 +31,7 @@
                             <p class="truncate text-caption !text-success">{{ route('landing.home') }}</p>
                             <p class="mt-1 line-clamp-2 text-fg-secondary">{{ $meta_description ?: 'Add a meta description to control this snippet.' }}</p>
                         </div>
-                        <x-ui.dropzone label="Open Graph image" wire:model="og_image" :preview="$previews['og_image']" :remove="$previews['og_image'] ? 'removeUpload(\'og_image\')' : null" hint="1200×630 recommended · max 2 MB" optional />
+                        <x-ui.dropzone label="Open Graph image" wire:model="og_image" :file="$files['og_image']" hint="1200×630 recommended · max 2 MB" optional />
                     </div>
                 </x-ui.card>
             @elseif ($tab === 'appearance')

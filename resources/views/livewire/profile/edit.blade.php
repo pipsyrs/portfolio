@@ -4,7 +4,7 @@
     <form wire:submit="save" class="space-y-6" novalidate>
         <x-ui.card title="Basic info" description="Your name, headline and a short introduction.">
             <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
-                <x-ui.dropzone label="Profile photo" wire:model="avatar" shape="circle" :preview="$avatarPreview" hint="Square JPG, PNG or WebP · max 2 MB" class="md:col-span-2" />
+                <x-ui.dropzone label="Profile photo" wire:model="avatar" shape="circle" :file="$files['avatar']" hint="Square JPG, PNG or WebP · max 2 MB" class="md:col-span-2" />
                 <x-ui.input label="Full name" wire:model="full_name" autocomplete="name" />
                 <x-ui.input label="Headline" wire:model="headline" placeholder="e.g. Full-stack Developer (Laravel & Next.js)" optional />
                 <x-ui.textarea label="Short bio" wire:model="bio" :max="500" rows="4" class="md:col-span-2" placeholder="A few sentences about what you do and how you work" optional />
@@ -45,11 +45,7 @@
         </div>
 
         <x-ui.card title="Resume" description="The CV visitors can view or download from the Career section.">
-            <x-ui.dropzone wire:model="resume" accept="application/pdf" :file-name="$resumeName" :remove="$resumeName ? 'removeResume' : null" hint="PDF only · max 5 MB" />
-            @if ($resumeUrl && ! $resume)
-                <a href="{{ $resumeUrl }}" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-1 text-label text-accent hover:underline"
-                    x-on:click.prevent="$dispatch('view-file', {{ Js::from(['url' => $resumeUrl, 'title' => 'Resume']) }})">View current resume<x-icon name="eye" :size="14" /></a>
-            @endif
+            <x-ui.dropzone wire:model="resume" accept="application/pdf" :file="$files['resume']" hint="PDF only · max 5 MB" />
         </x-ui.card>
 
         <div class="sticky bottom-0 z-20 -mx-8 flex items-center justify-end gap-2 border-t border-line bg-surface/95 px-8 py-4 backdrop-blur">

@@ -10,7 +10,8 @@
 @endphp
 <form method="POST" action="{{ route('contact.send') }}" class="contact-form grid gap-5 sm:grid-cols-2" aria-label="{{ __('landing.contact.form.label') }}"
     data-contact-form data-sending="{{ __('landing.contact.form.sending') }}" data-failed="{{ __('landing.contact.form.failed') }}"
-    data-throttled="{{ __('landing.contact.form.throttled') }}" data-invalid="{{ __('landing.contact.form.error') }}">
+    data-throttled="{{ __('landing.contact.form.throttled') }}" data-invalid="{{ __('landing.contact.form.error') }}"
+    @if ($recaptchaKey = \App\Support\Recaptcha::siteKey()) data-recaptcha="{{ $recaptchaKey }}" @endif>
     @csrf
     <input type="hidden" name="locale" value="{{ app()->getLocale() }}">
 
@@ -50,4 +51,10 @@
             @if ($sent){{ __('landing.contact.form.sent') }}@elseif ($formErrors->has('form')){{ $formErrors->first('form') }}@elseif ($formErrors->any()){{ __('landing.contact.form.error') }}@endif
         </p>
     </div>
+    @if ($recaptchaKey)
+        <p class="text-xs text-fg-3 sm:col-span-2">{!! __('landing.contact.form.recaptcha', [
+            'privacy' => '<a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="underline hover:text-fg">'.e(__('landing.contact.form.recaptcha_privacy')).'</a>',
+            'terms' => '<a href="https://policies.google.com/terms" target="_blank" rel="noopener" class="underline hover:text-fg">'.e(__('landing.contact.form.recaptcha_terms')).'</a>',
+        ]) !!}</p>
+    @endif
 </form>

@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\AutoTranslate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -25,12 +26,18 @@ class AutoTranslateTest extends TestCase
         Http::preventStrayRequests();
     }
 
-    /** Fake DeepL: prefixes every text with "ID:" (or returns $html for HTML requests when given). */
+    /**
+     * Fake DeepL: prefixes every text with the target language, e.g. "ID:" (or returns $html for HTML
+     * requests when given). Texts with Indonesian words are detected as Indonesian, the rest as English.
+     */
     private function fakeDeepL(string $key = 'test-key:fx', ?string $html = null): void
     {
         config(['services.deepl.key' => $key]);
         Http::fake(['*deepl.com/v2/translate' => fn (Request $request) => Http::response(['translations' => array_map(
-            fn ($text) => ['detected_source_language' => 'EN', 'text' => isset($request['tag_handling']) && $html !== null ? $html : 'ID:'.$text],
+            fn ($text) => [
+                'detected_source_language' => preg_match('/\b(Membangun|Aplikasi|dan|cepat)\b/i', $text) ? 'ID' : 'EN',
+                'text' => isset($request['tag_handling']) && $html !== null ? $html : substr($request['target_lang'], 0, 2).':'.$text,
+            ],
             $request['text'],
         )])]);
     }
@@ -58,9 +65,28 @@ class AutoTranslateTest extends TestCase
 
         Http::assertSent(fn (Request $r) => $r->url() === 'https://api-free.deepl.com/v2/translate'
             && $r->hasHeader('Authorization', 'DeepL-Auth-Key test-key:fx')
-            && $r['source_lang'] === 'EN' && $r['target_lang'] === 'ID' && ! isset($r['tag_handling']) && $r['text'] === ['My App', 'Ships fast']);
+            && ! isset($r['source_lang']) && $r['target_lang'] === 'ID' && ! isset($r['tag_handling']) && $r['text'] === ['My App', 'Ships fast']);
         Http::assertSent(fn (Request $r) => ($r['tag_handling'] ?? null) === 'html' && $r['text'] === ['<p>Hello <strong>world</strong></p>']);
         Http::assertSentCount(2);
+    }
+
+    public function test_content_written_in_the_other_language_is_translated_into_the_default(): void
+    {
+        $this->fakeDeepL();
+        $project = $this->project(['title' => 'Aplikasi Kasir', 'summary' => 'Cepat dan aman', 'description' => null]);
+
+        $translations = $project->fresh()->translations;
+        $this->assertSame(['en' => ['title' => 'EN:Aplikasi Kasir', 'summary' => 'EN:Cepat dan aman']], $translations);
+        $this->assertSame('EN:Aplikasi Kasir', $project->fresh()->translate('title', 'en'));
+        $this->assertSame('Aplikasi Kasir', $project->fresh()->translate('title', 'id'));
+        Http::assertSent(fn (Request $r) => $r['target_lang'] === 'EN-US' && ! isset($r['source_lang']));
+
+        // Rewriting it in English swaps the direction and drops the old translation.
+        $project->fresh()->update(['title' => 'Cashier App']);
+        $translations = $project->fresh()->translations;
+        $this->assertSame('ID:Cashier App', $translations['id']['title']);
+        $this->assertArrayNotHasKey('title', $translations['en']);
+        $this->assertSame('Cashier App', $project->fresh()->translate('title', 'en'));
     }
 
     public function test_changed_text_is_retranslated(): void
@@ -132,9 +158,11 @@ class AutoTranslateTest extends TestCase
 
         Setting::put(['tagline' => 'Membangun web']);
 
-        $this->assertSame('ID:Membangun web', Setting::translations()['en']['tagline']);
-        Http::assertSent(fn (Request $r) => $r['source_lang'] === 'ID' && $r['target_lang'] === 'EN-US');
-        $this->assertSame('ID:Membangun web', Setting::translated('tagline', 'en'));
+        $this->assertSame('EN:Membangun web', Setting::translations()['en']['tagline']);
+        Http::assertSent(fn (Request $r) => $r['target_lang'] === 'EN-US');
+        Http::assertSentCount(1);
+        $this->assertSame('EN:Membangun web', Setting::translated('tagline', 'en'));
+        $this->assertSame('Membangun web', Setting::translated('tagline', 'id'));
     }
 
     public function test_backfill_command_fills_missing_translations_only(): void
@@ -146,8 +174,9 @@ class AutoTranslateTest extends TestCase
         Service::query()->create(['title' => 'APIs', 'icon' => 'code', 'short_description' => 'Fast', 'is_active' => true]);
         Setting::put(['tagline' => 'Hello']);
 
+        Setting::put(['translations_version' => AutoTranslate::VERSION]);
         $this->fakeDeepL();
-        $this->artisan('content:translate')->expectsOutput('5 field(s) translated into Bahasa Indonesia.')->assertSuccessful();
+        $this->artisan('content:translate')->expectsOutput('5 field(s) translated.')->assertSuccessful();
 
         $this->assertSame(['title' => 'Judul lama', 'summary' => 'ID:Fast API'], array_intersect_key($project->fresh()->translations['id'], ['title' => 1, 'summary' => 1]));
         $this->assertSame('ID:Fast', Service::query()->sole()->translations['id']['short_description']);
@@ -155,5 +184,19 @@ class AutoTranslateTest extends TestCase
 
         $this->artisan('content:translate --force')->assertSuccessful();
         $this->assertSame('ID:Alpha', $project->fresh()->translations['id']['title']);
+    }
+
+    public function test_translations_made_by_an_older_version_are_redone_once(): void
+    {
+        // Indonesian text that the old version "translated" into Indonesian.
+        $project = $this->project(['title' => 'Aplikasi Kasir', 'summary' => null, 'description' => null]);
+        $project->forceFill(['translations' => ['id' => ['title' => 'Aplikasi Kasir']]])->save();
+
+        $this->fakeDeepL();
+        $this->artisan('content:translate')->expectsOutput('1 field(s) translated.')->assertSuccessful();
+        $this->assertSame(['en' => ['title' => 'EN:Aplikasi Kasir']], $project->fresh()->translations);
+        $this->assertSame(AutoTranslate::VERSION, (int) Setting::get('translations_version'));
+
+        $this->artisan('content:translate')->expectsOutput('0 field(s) translated.')->assertSuccessful();
     }
 }

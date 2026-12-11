@@ -9,7 +9,16 @@ if [ -z "${APP_KEY:-}" ]; then
     exit 1
 fi
 
+if [ "${APP_ENV:-}" = "production" ] && [ "${APP_DEBUG:-false}" = "true" ]; then
+    echo "WARNING: APP_DEBUG=true in production exposes stack traces and config. Set APP_DEBUG=false in .env" >&2
+fi
+
 php artisan package:discover --no-interaction >/dev/null
 php artisan optimize --no-interaction
+
+# Fill translations missing for content saved before DeepL was set up; in the background, so the site starts at once.
+if [ -n "${DEEPL_APIKEY:-}" ]; then
+    php artisan content:translate --no-interaction || echo "content:translate failed; it runs again at the next start" >&2 &
+fi
 
 exec "$@"

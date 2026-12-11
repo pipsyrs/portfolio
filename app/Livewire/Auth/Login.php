@@ -3,6 +3,7 @@
 namespace App\Livewire\Auth;
 
 use App\Models\User;
+use App\Support\Recaptcha;
 use App\Support\Totp;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -17,7 +18,13 @@ use Livewire\Component;
 #[Title('Sign in')]
 class Login extends Component
 {
+    /** Failed attempts per account and IP, per minute. */
     private const MAX_ATTEMPTS = 5;
+
+    /** Failed attempts per IP across all accounts, per 15 minutes (credential stuffing). */
+    private const MAX_IP_ATTEMPTS = 20;
+
+    private const IP_DECAY = 900;
 
     private const PENDING_KEY = 'login.two_factor';
 
@@ -36,7 +43,8 @@ class Login extends Component
         $this->needsCode = session()->has(self::PENDING_KEY);
     }
 
-    public function login(): void
+    /** $recaptchaToken: reCAPTCHA v3 token for the "login" action, made in the browser on submit. */
+    public function login(mixed $recaptchaToken = ''): void
     {
         $this->validate([
             'email' => ['required', 'string', 'email', 'max:255'],
@@ -44,9 +52,16 @@ class Login extends Component
         ]);
         $this->ensureNotThrottled();
 
+        if (! Recaptcha::passes($recaptchaToken, 'login', request()->ip())) {
+            $this->failedAttempt();
+            throw ValidationException::withMessages(['email' => 'The security check failed. Reload the page and try again.']);
+        }
+
         $user = User::query()->where('email', $this->email)->first();
-        if (! $user || ! Hash::check($this->password, $user->password)) {
-            RateLimiter::hit($this->throttleKey(), 60);
+        // Hash even for unknown emails, so response time does not reveal which accounts exist.
+        $valid = Hash::check($this->password, $user?->password ?? self::dummyHash());
+        if (! $user || ! $valid) {
+            $this->failedAttempt();
             $this->reset('password');
             throw ValidationException::withMessages(['email' => 'These credentials do not match our records.']);
         }
@@ -76,7 +91,7 @@ class Login extends Component
         }
 
         if (! Totp::verify($user->two_factor_secret, $this->code)) {
-            RateLimiter::hit($this->throttleKey(), 60);
+            $this->failedAttempt();
             $this->reset('code');
             throw ValidationException::withMessages(['code' => 'The authentication code is invalid.']);
         }
@@ -95,18 +110,36 @@ class Login extends Component
     {
         Auth::login($user, $remember);
         RateLimiter::clear($this->throttleKey());
+        RateLimiter::clear('login|'.Str::lower($user->email).'|'.request()->ip());
         session()->regenerate();
 
         $this->redirectIntended(route('dashboard', absolute: false), navigate: true);
     }
 
+    private static function dummyHash(): string
+    {
+        static $hash;
+
+        return $hash ??= Hash::make(Str::random(32));
+    }
+
+    private function failedAttempt(): void
+    {
+        RateLimiter::hit($this->throttleKey(), 60);
+        RateLimiter::hit($this->ipThrottleKey(), self::IP_DECAY);
+    }
+
     private function ensureNotThrottled(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), self::MAX_ATTEMPTS)) {
+        $limited = array_filter([
+            $this->throttleKey() => self::MAX_ATTEMPTS,
+            $this->ipThrottleKey() => self::MAX_IP_ATTEMPTS,
+        ], fn ($max, $key) => RateLimiter::tooManyAttempts($key, $max), ARRAY_FILTER_USE_BOTH);
+        if (! $limited) {
             return;
         }
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = max(array_map(RateLimiter::availableIn(...), array_keys($limited)));
         throw ValidationException::withMessages([
             $this->needsCode ? 'code' : 'email' => "Too many attempts. Try again in {$seconds} seconds.",
         ]);
@@ -119,8 +152,13 @@ class Login extends Component
         return 'login|'.$identity.'|'.request()->ip();
     }
 
+    private function ipThrottleKey(): string
+    {
+        return 'login-ip|'.request()->ip();
+    }
+
     public function render()
     {
-        return view('livewire.auth.login');
+        return view('livewire.auth.login', ['recaptchaKey' => Recaptcha::siteKey()]);
     }
 }

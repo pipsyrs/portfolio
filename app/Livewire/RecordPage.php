@@ -2,24 +2,25 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\StagesFiles;
 use App\Livewire\Forms\RecordForm;
-use App\Support\Uploads;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Component;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
  * Full-page create/edit of one record: the same flow and layout (x-ui.form-page) for every
  * dashboard module. Subclasses declare a `$form` (RecordForm), the constants below, and a
- * mount() with the route-bound model that calls open().
+ * mount() with the route-bound model that calls open(). File fields are listed in fileFields()
+ * and only change when the record is saved (StagesFiles).
  *
  * @property RecordForm $form
  */
 abstract class RecordPage extends Component
 {
-    use WithFileUploads;
+    use StagesFiles, WithFileUploads;
 
     /** Singular name, e.g. "Career". */
     protected const ENTITY = '';
@@ -41,7 +42,9 @@ abstract class RecordPage extends Component
     public function save(): void
     {
         $isNew = $this->form->isNew();
-        $record = $this->form->save();
+        // One transaction: replaced or removed files are deleted only once the record is saved.
+        $record = DB::transaction(fn () => $this->form->removingFiles($this->removedFileFields())->save());
+        $this->resetFiles();
 
         session()->flash('toast', ['message' => static::ENTITY.($isNew ? ' created' : ' updated'), 'type' => 'success']);
         $this->redirectRoute(static::EDIT_ROUTE, $record, navigate: true);
@@ -57,10 +60,9 @@ abstract class RecordPage extends Component
         $this->redirectRoute(static::INDEX_ROUTE, navigate: true);
     }
 
-    /** Preview of a pending upload, or of the stored file. */
-    protected function preview(?TemporaryUploadedFile $upload, ?string $storedPath): ?string
+    protected function fileFields(): array
     {
-        return $upload?->isPreviewable() ? $upload->temporaryUrl() : Uploads::url($storedPath);
+        return [];
     }
 
     /** Renders the module's form inside x-ui.form-page; $data is passed to the view. */
@@ -74,6 +76,7 @@ abstract class RecordPage extends Component
             'entity' => static::ENTITY,
             'heading' => $heading,
             'indexRoute' => static::INDEX_ROUTE,
+            'files' => $this->fileStates(),
             ...$data,
         ])->title($record ? 'Edit '.$heading : $heading);
     }

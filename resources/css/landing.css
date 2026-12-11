@@ -349,3 +349,6 @@
     .js .reveal { opacity: 1; transform: none; filter: none; }
     [data-tilt] { transform: none; }
 }
+
+/* reCAPTCHA v3: the badge is replaced by the notice under each protected form (allowed by Google). */
+.grecaptcha-badge { visibility: hidden; }

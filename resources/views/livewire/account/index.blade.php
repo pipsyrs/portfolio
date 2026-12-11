@@ -3,7 +3,7 @@
 
     <x-ui.card title="Account info" description="Your name and email for signing in.">
         <form wire:submit="saveAccount" class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2" novalidate>
-            <x-ui.dropzone label="Avatar" wire:model="avatar" shape="circle" :preview="$avatarPreview" hint="Square JPG, PNG or WebP · max 2 MB" class="md:col-span-2" />
+            <x-ui.dropzone label="Avatar" wire:model="avatar" shape="circle" :file="$files['avatar']" hint="Square JPG, PNG or WebP · max 2 MB" class="md:col-span-2" />
             <x-ui.input label="Name" wire:model="name" autocomplete="name" />
             <x-ui.input type="email" label="Email" wire:model="email" icon="mail" autocomplete="email" />
             <div class="flex justify-end md:col-span-2"><x-ui.button type="submit" loading="saveAccount">Save account</x-ui.button></div>

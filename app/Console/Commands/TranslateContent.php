@@ -11,16 +11,18 @@ use App\Models\Setting;
 use App\Models\Specialist;
 use App\Support\AutoTranslate;
 use App\Support\DeepL;
-use App\Support\Locales;
 use Illuminate\Console\Command;
 use Throwable;
 
-/** Translates content saved before DeepL was set up (or everything, with --force). */
+/**
+ * Translates content saved before DeepL was set up (or everything, with --force). Runs at
+ * container start; after an AutoTranslate::VERSION bump it re-translates everything once.
+ */
 class TranslateContent extends Command
 {
     protected $signature = 'content:translate {--force : Also re-translate fields that already have a translation}';
 
-    protected $description = 'Fill missing secondary-language translations with DeepL';
+    protected $description = 'Fill missing translations with DeepL';
 
     private const MODELS = [Profile::class, Service::class, Project::class, Career::class, Certification::class, Specialist::class];
 
@@ -32,16 +34,19 @@ class TranslateContent extends Command
             return self::FAILURE;
         }
 
-        $locale = Locales::secondary();
+        $outdated = (int) Setting::get('translations_version') < AutoTranslate::VERSION;
+        $force = $this->option('force') || $outdated;
         $count = 0;
         try {
             foreach (self::MODELS as $class) {
                 foreach ($class::query()->lazyById() as $model) {
-                    $count += AutoTranslate::model($model, $this->fields($model->only($class::TRANSLATABLE), $model->translations[$locale] ?? []));
+                    $fields = $this->fields($model->only($class::TRANSLATABLE), $model->translations ?? [], $force);
+                    $count += $fields ? AutoTranslate::model($model, $fields) : 0;
                 }
             }
             $settings = array_intersect_key(Setting::allValues(), array_flip(Setting::TRANSLATABLE));
-            $count += AutoTranslate::settings($this->fields($settings, Setting::translations()[$locale] ?? []));
+            $fields = $this->fields($settings, Setting::translations(), $force);
+            $count += $fields ? AutoTranslate::settings($fields) : 0;
         } catch (Throwable $e) {
             $this->error('DeepL request failed: '.$e->getMessage());
             $this->line("{$count} field(s) were translated before the failure.");
@@ -49,16 +54,17 @@ class TranslateContent extends Command
             return self::FAILURE;
         }
 
-        $this->info("{$count} field(s) translated into ".Locales::SUPPORTED[$locale].'.');
+        if ($outdated) {
+            Setting::put(['translations_version' => AutoTranslate::VERSION]);
+        }
+        $this->info("{$count} field(s) translated.");
 
         return self::SUCCESS;
     }
 
     /** @return list<string> */
-    private function fields(array $base, array $translated): array
+    private function fields(array $base, array $translations, bool $force): array
     {
-        return $this->option('force')
-            ? array_keys(array_filter($base, 'filled'))
-            : AutoTranslate::pending($base, $translated);
+        return $force ? array_keys(array_filter($base, 'filled')) : AutoTranslate::pending($base, $translations);
     }
 }

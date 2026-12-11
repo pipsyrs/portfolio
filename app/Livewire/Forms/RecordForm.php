@@ -12,6 +12,9 @@ abstract class RecordForm extends Form
     #[Locked]
     public ?Model $record = null;
 
+    /** File fields the user removed (App\Livewire\Concerns\StagesFiles); set by the page before saving. */
+    protected array $removedFiles = [];
+
     public function load(?Model $record): void
     {
         $this->reset();
@@ -19,6 +22,19 @@ abstract class RecordForm extends Form
         if ($record) {
             $this->fill($this->attributesFrom($record));
         }
+    }
+
+    /** @param list<string> $fields */
+    public function removingFiles(array $fields): static
+    {
+        $this->removedFiles = $fields;
+
+        return $this;
+    }
+
+    protected function removes(string $field): bool
+    {
+        return in_array($field, $this->removedFiles, true);
     }
 
     public function isNew(): bool

@@ -11,7 +11,7 @@
 
     <x-ui.card title="Certificate file">
         <x-ui.dropzone wire:model="form.file" accept="application/pdf,image/png,image/jpeg,image/webp"
-            :preview="$filePreview" :file-name="$fileName" hint="PDF, JPG, PNG or WebP · max 5 MB" optional />
+            :file="$files['file']" hint="PDF, JPG, PNG or WebP · max 5 MB" optional />
     </x-ui.card>
 
     <x-slot:aside>

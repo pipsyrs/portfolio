@@ -80,12 +80,9 @@ class CertificationForm extends RecordForm
         $certification = $this->record ?? new Certification;
         $certification->fill(Arr::except($data, ['file', 'no_expiry']));
 
-        if ($this->file) {
-            $stored = str_starts_with((string) $this->file->getMimeType(), 'image/')
-                ? Uploads::image($this->file, 'certifications')
-                : Uploads::file($this->file, 'certifications');
-            $certification->file_path = Uploads::replace($certification->file_path, $stored);
-        }
+        $certification->file_path = Uploads::sync($certification->file_path, $this->file, $this->removes('file'), fn ($file) => str_starts_with((string) $file->getMimeType(), 'image/')
+            ? Uploads::image($file, 'certifications')
+            : Uploads::file($file, 'certifications'));
 
         $certification->save();
 

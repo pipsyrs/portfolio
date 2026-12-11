@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\ContactMessage;
 use App\Models\Setting;
 use App\Support\Locales;
+use App\Support\Recaptcha;
 use App\Support\SiteMailer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -39,6 +40,10 @@ class ContactController extends Controller
             return $this->respond($request, false, $errors, 422);
         }
         $data = $validator->validated();
+
+        if (! Recaptcha::passes($request->input('recaptcha_token'), 'contact', $request->ip())) {
+            return $this->respond($request, false, ['form' => __('landing.contact.form.captcha')], 403);
+        }
 
         if (! SiteMailer::configured()) {
             Log::warning('Contact form message dropped: SMTP is not configured in Settings → Email.');

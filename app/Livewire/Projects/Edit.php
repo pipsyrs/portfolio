@@ -7,10 +7,10 @@ use App\Enums\ProjectStatus;
 use App\Livewire\Forms\ProjectForm;
 use App\Livewire\RecordPage;
 use App\Models\Project;
-use App\Models\ProjectImage;
 use App\Support\Options;
-use App\Support\Uploads;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class Edit extends RecordPage
 {
@@ -26,6 +26,10 @@ class Edit extends RecordPage
 
     /** Once the slug is edited by hand it no longer follows the title. */
     public bool $slugTouched = false;
+
+    /** @var list<int> stored gallery images that are deleted on save */
+    #[Locked]
+    public array $removedImages = [];
 
     public function mount(?Project $project = null): void
     {
@@ -51,50 +55,94 @@ class Edit extends RecordPage
         $this->form->validateOnly('thumbnail');
     }
 
+    /** New uploads beyond the gallery limit are dropped, so the form never holds more than fits. */
     public function updatedFormGallery(): void
     {
-        $this->form->validateOnly('gallery');
+        $this->form->gallery = array_values(array_filter($this->form->gallery, fn ($file) => $file instanceof TemporaryUploadedFile));
+        $room = $this->gallery()->galleryRoom();
+        $skipped = count($this->form->gallery) - $room;
+        if ($skipped > 0) {
+            array_map(fn (TemporaryUploadedFile $file) => $file->delete(), array_slice($this->form->gallery, $room));
+            $this->form->gallery = array_slice($this->form->gallery, 0, $room);
+        }
+
+        $this->resetGalleryErrors();
         $this->form->validateOnly('gallery.*');
+        if ($skipped > 0) {
+            $this->addError('form.gallery', 'A project can have up to '.ProjectForm::MAX_GALLERY.' gallery images; '.$skipped.' '.Str::plural('file', $skipped).' skipped.');
+        }
     }
 
-    public function removeThumbnail(): void
+    /** Drops a new, not yet saved gallery upload. */
+    public function discardGalleryUpload(int $index): void
     {
-        if ($this->form->thumbnail) {
-            $this->form->thumbnail = null;
+        $file = $this->form->gallery[$index] ?? null;
+        if ($file instanceof TemporaryUploadedFile) {
+            $file->delete();
+        }
+        unset($this->form->gallery[$index]);
+        $this->form->gallery = array_values($this->form->gallery);
+        $this->resetGalleryErrors();
+    }
+
+    /** Marks a stored gallery image for deletion on save. */
+    public function removeImage(int $id): void
+    {
+        $exists = $this->form->record?->images()->whereKey($id)->exists();
+        abort_unless($exists, 404);
+        $this->removedImages = array_values(array_unique([...$this->removedImages, $id]));
+    }
+
+    public function restoreImage(int $id): void
+    {
+        // Restoring must not push the gallery past its limit.
+        if ($this->gallery()->galleryRoom() - count($this->form->gallery) <= 0) {
+            $this->addError('form.gallery', 'Remove a new image first: a project can have up to '.ProjectForm::MAX_GALLERY.' gallery images.');
 
             return;
         }
-        $project = $this->form->record;
-        if ($project?->thumbnail_path) {
-            Uploads::delete($project->thumbnail_path);
-            $project->update(['thumbnail_path' => null]);
+        $this->removedImages = array_values(array_diff($this->removedImages, [$id]));
+    }
+
+    public function save(): void
+    {
+        $this->gallery();
+        parent::save();
+    }
+
+    protected function fileFields(): array
+    {
+        return ['thumbnail' => ['model' => 'form.thumbnail', 'stored' => $this->form->record?->thumbnail_path]];
+    }
+
+    /** The form, aware of the images marked for removal. */
+    private function gallery(): ProjectForm
+    {
+        return $this->form->removingImages($this->removedImages);
+    }
+
+    private function resetGalleryErrors(): void
+    {
+        $bag = $this->getErrorBag();
+        foreach ($bag->keys() as $key) {
+            if (Str::is(['form.gallery', 'form.gallery.*'], $key)) {
+                $bag->forget($key);
+            }
         }
-    }
-
-    public function removeUpload(int $index): void
-    {
-        unset($this->form->gallery[$index]);
-        $this->form->gallery = array_values($this->form->gallery);
-    }
-
-    public function removeImage(int $id): void
-    {
-        $image = ProjectImage::query()->where('project_id', $this->form->record?->getKey())->findOrFail($id);
-        Uploads::delete($image->path);
-        $image->delete();
     }
 
     public function render()
     {
-        $project = $this->form->record;
+        $images = $this->form->record?->images()->get() ?? collect();
+        $kept = $images->whereNotIn('id', $this->removedImages)->count();
 
         return $this->page('livewire.projects.edit', [
-            'images' => $project?->images()->get() ?? collect(),
+            'images' => $images,
+            'galleryCount' => $kept + count($this->form->gallery),
             'categoryOptions' => ProjectCategory::options(),
             'statusOptions' => ProjectStatus::options(),
             'techOptions' => Options::techStacks(),
             'infraOptions' => Options::infraTools(),
-            'thumbnailPreview' => $this->preview($this->form->thumbnail, $project?->thumbnail_path),
         ]);
     }
 }

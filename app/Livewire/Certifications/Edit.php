@@ -26,15 +26,13 @@ class Edit extends RecordPage
         $this->form->validateOnly('file');
     }
 
+    protected function fileFields(): array
+    {
+        return ['file' => ['model' => 'form.file', 'stored' => $this->form->record?->file_path, 'label' => 'certificate.pdf']];
+    }
+
     public function render()
     {
-        $file = $this->form->file;
-        $stored = $this->form->record?->file_path;
-        $storedPdf = $stored && str_ends_with($stored, '.pdf');
-
-        return $this->page('livewire.certifications.edit', [
-            'filePreview' => $file || ! $storedPdf ? $this->preview($file, $stored) : null,
-            'fileName' => $file ? $file->getClientOriginalName() : ($storedPdf ? 'certificate.pdf' : null),
-        ]);
+        return $this->page('livewire.certifications.edit');
     }
 }

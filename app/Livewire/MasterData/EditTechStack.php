@@ -27,11 +27,15 @@ class EditTechStack extends RecordPage
         $this->form->validateOnly('logo');
     }
 
+    protected function fileFields(): array
+    {
+        return ['logo' => ['model' => 'form.logo', 'stored' => $this->form->record?->logo_path]];
+    }
+
     public function render()
     {
         return $this->page('livewire.master-data.tech-stack-edit', [
             'typeOptions' => TechType::options(),
-            'logoPreview' => $this->preview($this->form->logo, $this->form->record?->logo_path),
         ]);
     }
 }

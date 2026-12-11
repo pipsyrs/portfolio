@@ -33,6 +33,14 @@ return [
         'key' => env('DEEPL_APIKEY'),
     ],
 
+    // Bot protection of the contact form and the dashboard login (App\Support\Recaptcha). v3 keys.
+    'recaptcha' => [
+        'site_key' => env('RECAPTCHA_SITE_KEY'),
+        'secret_key' => env('RECAPTCHA_SECRET_KEY'),
+        // 0.0 (bot) … 1.0 (human); Google suggests 0.5.
+        'min_score' => (float) env('RECAPTCHA_MIN_SCORE', 0.5),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -9,7 +9,7 @@
 
     <x-slot:aside>
         <x-ui.card title="Logo">
-            <x-ui.dropzone wire:model="form.logo" :preview="$logoPreview" hint="Square PNG, JPG or WebP · max 1 MB" optional />
+            <x-ui.dropzone wire:model="form.logo" :file="$files['logo']" hint="Square PNG, JPG or WebP · max 1 MB" optional />
         </x-ui.card>
     </x-slot:aside>
 </x-ui.form-page>

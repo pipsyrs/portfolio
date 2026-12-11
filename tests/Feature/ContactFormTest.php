@@ -46,8 +46,7 @@ class ContactFormTest extends TestCase
         $this->get('/')->assertOk()
             ->assertSee('data-contact-form', false)
             ->assertSee('name="website"', false)
-            ->assertDontSee('data-copy', false)
-            ->assertDontSee('href="mailto:', false);
+            ->assertDontSee('data-copy', false);
         $this->get('/id')->assertSee('Kirim pesan');
     }
 

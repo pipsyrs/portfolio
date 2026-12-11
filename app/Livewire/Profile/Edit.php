@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Profile;
 
+use App\Livewire\Concerns\StagesFiles;
 use App\Models\Profile;
 use App\Support\Uploads;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -11,7 +13,7 @@ use Livewire\WithFileUploads;
 #[Title('Personal Profile')]
 class Edit extends Component
 {
-    use WithFileUploads;
+    use StagesFiles, WithFileUploads;
 
     private const FIELDS = [
         'full_name', 'headline', 'bio', 'about', 'location', 'years_experience', 'availability',
@@ -56,6 +58,8 @@ class Edit extends Component
     public $avatar = null;
 
     public $resume = null;
+
+    private ?Profile $profileModel = null;
 
     public function mount(): void
     {
@@ -117,46 +121,46 @@ class Edit extends Component
     public function save(): void
     {
         $data = $this->validate();
-        $profile = Profile::current();
+        $profile = $this->profile();
         $profile->fill(collect($data)->only(self::FIELDS)->map(fn ($v) => $v === '' ? null : $v)->all());
 
-        if ($this->avatar) {
-            $profile->avatar_path = Uploads::replace($profile->avatar_path, Uploads::image($this->avatar, 'profile', 640));
-        }
-        if ($this->resume) {
-            $profile->resume_path = Uploads::replace($profile->resume_path, Uploads::file($this->resume, 'profile'));
-        }
-        $profile->save();
+        // One transaction: replaced or removed files are deleted only once the profile is saved.
+        DB::transaction(function () use ($profile) {
+            $profile->avatar_path = Uploads::sync($profile->avatar_path, $this->avatar, $this->removesFile('avatar'), fn ($file) => Uploads::image($file, 'profile', 640));
+            $profile->resume_path = Uploads::sync($profile->resume_path, $this->resume, $this->removesFile('resume'), fn ($file) => Uploads::file($file, 'profile'));
+            $profile->save();
+        });
 
-        $this->reset('avatar', 'resume');
+        $this->resetFiles();
         $this->dispatch('toast', message: 'Profile updated');
     }
 
     public function cancel(): void
     {
-        $this->reset('avatar', 'resume');
+        $this->resetFiles();
         $this->resetValidation();
         $this->fillFromProfile();
     }
 
-    public function removeResume(): void
+    protected function fileFields(): array
     {
-        if ($this->resume) {
-            $this->resume = null;
+        $profile = $this->profile();
 
-            return;
-        }
-        $profile = Profile::current();
-        if ($profile->exists && $profile->resume_path) {
-            Uploads::delete($profile->resume_path);
-            $profile->update(['resume_path' => null]);
-            $this->dispatch('toast', message: 'Resume removed');
-        }
+        return [
+            'avatar' => ['model' => 'avatar', 'stored' => $profile->avatar_path],
+            'resume' => ['model' => 'resume', 'stored' => $profile->resume_path, 'label' => 'resume.pdf'],
+        ];
+    }
+
+    /** Loaded once per request. */
+    private function profile(): Profile
+    {
+        return $this->profileModel ??= Profile::current();
     }
 
     private function fillFromProfile(): void
     {
-        $profile = Profile::current();
+        $profile = $this->profile();
         foreach (self::FIELDS as $field) {
             $this->{$field} = $profile->{$field} ?? ($field === 'years_experience' ? 0 : '');
         }
@@ -164,12 +168,6 @@ class Edit extends Component
 
     public function render()
     {
-        $profile = Profile::current();
-
-        return view('livewire.profile.edit', [
-            'avatarPreview' => $this->avatar?->isPreviewable() ? $this->avatar->temporaryUrl() : Uploads::url($profile->avatar_path),
-            'resumeName' => $this->resume?->getClientOriginalName() ?? ($profile->resume_path ? basename($profile->resume_path) : null),
-            'resumeUrl' => Uploads::url($profile->resume_path),
-        ]);
+        return view('livewire.profile.edit', ['files' => $this->fileStates()]);
     }
 }

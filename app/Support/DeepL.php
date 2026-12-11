@@ -16,14 +16,15 @@ final class DeepL
     }
 
     /**
-     * Translates every value; with $html, tags are kept and only their text is translated.
+     * Translates every value into $to; with $from null DeepL detects the source language of each text.
+     * With $html, tags are kept and only their text is translated.
      *
      * @param  array<string, string>  $texts
-     * @return array<string, string> the same keys, translated
+     * @return array<string, array{text: string, source: string}> the same keys: translation and (lower-case) source language
      *
      * @throws RequestException|ConnectionException|RuntimeException
      */
-    public static function translate(array $texts, string $from, string $to, bool $html = false): array
+    public static function translate(array $texts, ?string $from, string $to, bool $html = false): array
     {
         if ($texts === []) {
             return [];
@@ -41,18 +42,22 @@ final class DeepL
                 || ($e instanceof RequestException && in_array($e->response->status(), [429, 500, 502, 503, 504], true)))
             ->post($host.'/v2/translate', array_filter([
                 'text' => array_values($texts),
-                'source_lang' => strtoupper($from),
+                'source_lang' => $from ? strtoupper($from) : null,
                 'target_lang' => self::targetLanguage($to),
                 'tag_handling' => $html ? 'html' : null,
             ]))
             ->throw();
 
-        $translated = array_column((array) $response->json('translations'), 'text');
-        if (count($translated) !== count($texts) || array_filter($translated, fn ($text) => ! is_string($text))) {
+        $translations = (array) $response->json('translations');
+        $valid = count($translations) === count($texts) && ! array_filter($translations, fn ($t) => ! is_string($t['text'] ?? null));
+        if (! $valid) {
             throw new RuntimeException('DeepL returned an unexpected response.');
         }
 
-        return array_combine(array_keys($texts), $translated);
+        return array_combine(array_keys($texts), array_map(fn (array $t) => [
+            'text' => $t['text'],
+            'source' => strtolower(substr((string) ($t['detected_source_language'] ?? $from), 0, 2)),
+        ], $translations));
     }
 
     /** DeepL wants a regional variant when translating into English. */

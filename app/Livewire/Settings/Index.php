@@ -2,11 +2,13 @@
 
 namespace App\Livewire\Settings;
 
+use App\Livewire\Concerns\StagesFiles;
 use App\Mail\ContactMessage;
 use App\Models\Setting;
 use App\Support\Locales;
 use App\Support\SiteMailer;
 use App\Support\Uploads;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
@@ -18,7 +20,7 @@ use Throwable;
 #[Title('Settings')]
 class Index extends Component
 {
-    use WithFileUploads;
+    use StagesFiles, WithFileUploads;
 
     public const TABS = ['general' => 'General', 'seo' => 'SEO', 'appearance' => 'Appearance', 'email' => 'Email', 'integrations' => 'Integrations'];
 
@@ -154,16 +156,17 @@ class Index extends Component
             $values['mail_password'] = SiteMailer::encryptPassword($data['mail_password']);
         }
 
-        foreach (self::UPLOADS as $property => $key) {
-            if ($this->{$property}) {
-                $values[$key] = Uploads::replace(Setting::get($key), $property === 'favicon'
-                    ? Uploads::file($this->{$property}, 'site')
-                    : Uploads::image($this->{$property}, 'site', $property === 'og_image' ? 1200 : 512));
+        // One transaction: replaced or removed files are deleted only once the settings are stored.
+        DB::transaction(function () use (&$values) {
+            foreach (self::UPLOADS as $property => $key) {
+                $values[$key] = Uploads::sync(Setting::get($key), $this->{$property}, $this->removesFile($property), fn ($file) => $property === 'favicon'
+                    ? Uploads::file($file, 'site')
+                    : Uploads::image($file, 'site', $property === 'og_image' ? 1200 : 512));
             }
-        }
-
-        Setting::put($values);
-        $this->reset('logo', 'favicon', 'og_image', 'mail_password');
+            Setting::put($values);
+        });
+        $this->resetFiles();
+        $this->reset('mail_password');
         $this->dispatch('theme-default', mode: $values['theme']);
         $this->dispatch('toast', message: 'Settings saved');
     }
@@ -203,21 +206,9 @@ class Index extends Component
         $this->dispatch('toast', message: 'SMTP password removed');
     }
 
-    public function removeUpload(string $property): void
+    protected function fileFields(): array
     {
-        $key = self::UPLOADS[$property] ?? null;
-        abort_unless($key, 404);
-
-        $this->{$property} = null;
-        Uploads::delete(Setting::get($key));
-        Setting::put([$key => null]);
-    }
-
-    private function previewFor(string $property): ?string
-    {
-        $upload = $this->{$property};
-
-        return $upload?->isPreviewable() ? $upload->temporaryUrl() : Uploads::url(Setting::get(self::UPLOADS[$property]));
+        return collect(self::UPLOADS)->map(fn ($key, $property) => ['model' => $property, 'stored' => Setting::get($key)])->all();
     }
 
     public function render()
@@ -228,7 +219,7 @@ class Index extends Component
             'encryptions' => SiteMailer::ENCRYPTION,
             'hasMailPassword' => filled(Setting::get('mail_password')),
             'mailReady' => SiteMailer::configured(),
-            'previews' => collect(self::UPLOADS)->keys()->mapWithKeys(fn ($p) => [$p => $this->previewFor($p)])->all(),
+            'files' => $this->fileStates(),
             'accentPresets' => ['#4F46E5', '#2563EB', '#0891B2', '#059669', '#D97706', '#DB2777', '#7C3AED', '#0F172A'],
         ]);
     }

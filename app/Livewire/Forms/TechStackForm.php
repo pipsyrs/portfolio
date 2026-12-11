@@ -44,9 +44,7 @@ class TechStackForm extends RecordForm
         $data = $this->validate();
         $tech = $this->record ?? new TechStack;
         $tech->fill(Arr::except($data, 'logo'));
-        if ($this->logo) {
-            $tech->logo_path = Uploads::replace($tech->logo_path, Uploads::image($this->logo, 'logos', 256));
-        }
+        $tech->logo_path = Uploads::sync($tech->logo_path, $this->logo, $this->removes('logo'), fn ($file) => Uploads::image($file, 'logos', 256));
         $tech->save();
 
         return $tech;

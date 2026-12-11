@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Account;
 
+use App\Livewire\Concerns\StagesFiles;
 use App\Support\Totp;
 use App\Support\Uploads;
 use App\Support\UserAgent;
@@ -17,7 +18,7 @@ use Livewire\WithFileUploads;
 #[Title('Account Setting')]
 class Index extends Component
 {
-    use WithFileUploads;
+    use StagesFiles, WithFileUploads;
 
     private const SETUP_KEY = 'account.two_factor_setup';
 
@@ -66,12 +67,13 @@ class Index extends Component
         ]);
 
         $user->fill(['name' => $data['name'], 'email' => $data['email']]);
-        if ($this->avatar) {
-            $user->avatar_path = Uploads::replace($user->avatar_path, Uploads::image($this->avatar, 'avatars', 256));
-        }
-        $user->save();
+        // One transaction: a replaced or removed avatar is deleted only once the account is saved.
+        DB::transaction(function () use ($user) {
+            $user->avatar_path = Uploads::sync($user->avatar_path, $this->avatar, $this->removesFile('avatar'), fn ($file) => Uploads::image($file, 'avatars', 256));
+            $user->save();
+        });
 
-        $this->reset('avatar');
+        $this->resetFiles();
         $this->dispatch('toast', message: 'Account updated');
     }
 
@@ -158,6 +160,11 @@ class Index extends Component
         $this->redirectRoute('login');
     }
 
+    protected function fileFields(): array
+    {
+        return ['avatar' => ['model' => 'avatar', 'stored' => Auth::user()->avatar_path]];
+    }
+
     private function logoutOtherSessions(): void
     {
         DB::table(config('session.table'))
@@ -184,7 +191,7 @@ class Index extends Component
 
         return view('livewire.account.index', [
             'user' => $user,
-            'avatarPreview' => $this->avatar?->isPreviewable() ? $this->avatar->temporaryUrl() : Uploads::url($user->avatar_path),
+            'files' => $this->fileStates(),
             'twoFactorSecret' => $secret,
             'twoFactorUri' => $secret ? Totp::uri($secret, $user->email, config('app.name')) : null,
             'sessions' => $sessions,

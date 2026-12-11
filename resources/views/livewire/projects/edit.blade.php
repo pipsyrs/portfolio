@@ -9,25 +9,33 @@
         </div>
     </x-ui.card>
 
-    <x-ui.card title="Gallery" description="Up to {{ \App\Livewire\Forms\ProjectForm::MAX_GALLERY }} images. JPG, PNG or WebP, max 4 MB each.">
+    @php($max = \App\Livewire\Forms\ProjectForm::MAX_GALLERY)
+    <x-ui.card title="Gallery" description="Up to {{ $max }} images. JPG, PNG or WebP, max 4 MB each. Changes apply when you save.">
         @if ($images->isNotEmpty() || $form->gallery)
             <ul class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 @foreach ($images as $image)
+                    @php($removed = in_array($image->id, $removedImages, true))
                     <li wire:key="img-{{ $image->id }}" class="group relative">
-                        <div class="thumb aspect-[4/3] w-full"><img src="{{ \App\Support\Uploads::url($image->path) }}" alt="Gallery image {{ $loop->iteration }}" loading="lazy"></div>
-                        <button type="button" wire:click="removeImage({{ $image->id }})" class="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-surface text-fg shadow-sm opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100" aria-label="Remove image {{ $loop->iteration }}"><x-icon name="x" :size="14" /></button>
+                        <div @class(['thumb aspect-[4/3] w-full transition-opacity', 'opacity-40 grayscale' => $removed])><img src="{{ \App\Support\Uploads::url($image->path) }}" alt="Gallery image {{ $loop->iteration }}" loading="lazy"></div>
+                        @if ($removed)
+                            <x-ui.badge tone="danger" class="absolute bottom-2 left-2">Removed on save</x-ui.badge>
+                            <button type="button" wire:click="restoreImage({{ $image->id }})" wire:loading.attr="disabled" class="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-surface text-fg shadow-sm" aria-label="Keep image {{ $loop->iteration }}" title="Undo"><x-icon name="undo" :size="14" /></button>
+                        @else
+                            <button type="button" wire:click="removeImage({{ $image->id }})" wire:loading.attr="disabled" class="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-surface text-fg shadow-sm opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100" aria-label="Remove image {{ $loop->iteration }}" title="Remove"><x-icon name="x" :size="14" /></button>
+                        @endif
                     </li>
                 @endforeach
                 @foreach ($form->gallery as $i => $upload)
-                    <li wire:key="up-{{ $i }}" class="group relative">
-                        <div class="thumb aspect-[4/3] w-full">@if ($upload->isPreviewable())<img src="{{ $upload->temporaryUrl() }}" alt="New image {{ $i + 1 }}">@endif</div>
+                    <li wire:key="up-{{ $upload->getFilename() }}" class="group relative">
+                        <div class="thumb aspect-[4/3] w-full">@if ($upload->isPreviewable())<img src="{{ $upload->temporaryUrl() }}" alt="New image {{ $i + 1 }}">@else<x-icon name="image" />@endif</div>
                         <x-ui.badge tone="accent" class="absolute bottom-2 left-2">New</x-ui.badge>
-                        <button type="button" wire:click="removeUpload({{ $i }})" class="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-surface text-fg shadow-sm" aria-label="Remove new image {{ $i + 1 }}"><x-icon name="x" :size="14" /></button>
+                        <button type="button" wire:click="discardGalleryUpload({{ $i }})" wire:loading.attr="disabled" class="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-surface text-fg shadow-sm" aria-label="Discard new image {{ $i + 1 }}" title="Discard"><x-icon name="x" :size="14" /></button>
                     </li>
                 @endforeach
             </ul>
         @endif
-        <x-ui.dropzone wire:model="form.gallery" multiple hint="Select several images at once" />
+        <x-ui.dropzone wire:model="form.gallery" multiple :disabled="$galleryCount >= $max"
+            :hint="$galleryCount >= $max ? 'Gallery is full ('.$max.'/'.$max.'). Remove an image to add another.' : 'Select several images at once · '.$galleryCount.'/'.$max.' used'" />
     </x-ui.card>
 
     <x-slot:aside>
@@ -44,7 +52,7 @@
         </x-ui.card>
 
         <x-ui.card title="Thumbnail">
-            <x-ui.dropzone wire:model="form.thumbnail" :preview="$thumbnailPreview" :remove="$thumbnailPreview ? 'removeThumbnail' : null" hint="JPG, PNG or WebP · max 2 MB · 16:9 works best" />
+            <x-ui.dropzone wire:model="form.thumbnail" :file="$files['thumbnail']" hint="JPG, PNG or WebP · max 2 MB · 16:9 works best" />
         </x-ui.card>
 
         <x-ui.card title="Details">

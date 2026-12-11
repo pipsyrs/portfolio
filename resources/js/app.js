@@ -1,3 +1,5 @@
+import { preloadRecaptcha, recaptchaToken } from './recaptcha.js'
+
 // UI state shared across pages. Alpine is provided by Livewire.
 const THEME_KEY = 'theme'
 const SIDEBAR_KEY = 'sidebar-collapsed'
@@ -114,6 +116,9 @@ document.addEventListener('alpine:init', () => {
         },
     })
 })
+
+// Used by the login form (livewire/auth/login).
+window.recaptcha = { preload: preloadRecaptcha, token: recaptchaToken }
 
 // Livewire events → toasts: $this->dispatch('toast', message: '...', type: 'success')
 window.addEventListener('toast', (e) => window.Alpine?.store('toasts').push(e.detail))
