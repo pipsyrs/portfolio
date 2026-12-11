@@ -1,7 +1,7 @@
 <footer class="border-t border-line">
     <div class="container-x flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <p class="font-semibold tracking-tight">{{ $content['site']['name'] }}</p>
+            <p class="font-semibold tracking-tight">{{ $content['site']['name'] }} Test</p>
             @if ($content['site']['tagline'])
                 <p class="mt-1 text-sm text-fg-2">{{ $content['site']['tagline'] }}</p>
             @endif
